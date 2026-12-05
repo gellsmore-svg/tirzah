@@ -33,6 +33,7 @@ class RuntimeConfig(_StrictModel):
     # Prefer HTTP: the CLI binary is often missing even when Ollama is up (F6).
     answer_adapter: str = "ollama_http"
     ingestion_adapter: str = "mock"
+    local_evidence_at_ingestion: bool = False
     # Model used by `ingestion_adapter: llm`. Empty = follow answer_adapter
     # when that is a generator (ollama_*/hoglah/mock or an external CLI),
     # otherwise ollama_http.
