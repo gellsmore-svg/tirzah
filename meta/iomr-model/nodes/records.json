@@ -609,7 +609,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-01"
       ],
       "category": "integrity",
-      "acceptance": "A rename preserves source ID, a deliberate update creates a revision, and unrelated same-path replacement is not silently associated."
+      "acceptance": "A rename preserves source ID, a deliberate update creates a revision, and unrelated same-path replacement is not silently associated. For the first slice, record explicitly which existing source ID a renamed input continues; do not infer continuity from a path or content hash."
     },
     "status": "proposed"
   },
@@ -624,7 +624,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-01"
       ],
       "category": "integrity",
-      "acceptance": "Given identical inputs and transformation, repeated runs yield the same fingerprint and spans; changing parser output does not modify earlier revisions."
+      "acceptance": "Given identical inputs and transformation, repeated runs yield the same fingerprint and spans; changing parser output does not modify earlier revisions. For the first slice, preserve the exact UTF-8 decoded source text without newline or Unicode normalisation; expose only source spans that can be located unambiguously."
     },
     "status": "proposed"
   },
@@ -639,7 +639,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-01"
       ],
       "category": "integrity",
-      "acceptance": "After a rebuild, a pinned read reconstructs original evidence or returns typed stale/not-retained or denied; no substituted text."
+      "acceptance": "After a rebuild, a pinned read reconstructs original evidence or returns typed stale/not-retained or denied; no substituted text. For ordinary current-only reads in the first slice, an authorised old reference after replacement returns stale_version and never reads the new or historical text."
     },
     "status": "proposed"
   },
@@ -714,7 +714,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-01"
       ],
       "category": "functional",
-      "acceptance": "An agent concatenates pages of over 16,000 characters, preserving whitespace and Unicode exactly."
+      "acceptance": "An agent concatenates pages of over 16,000 characters, preserving whitespace and Unicode exactly. For the first slice, offsets are zero-based Unicode code points in canonical revision text, with inclusive starts and exclusive ends; no raw byte offset is implied."
     },
     "status": "proposed"
   },
@@ -729,7 +729,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-01"
       ],
       "category": "provenance",
-      "acceptance": "A search result provides sufficient fields to read and cite the same source span without another fuzzy lookup."
+      "acceptance": "A search result provides sufficient fields to read and cite the same source span without another fuzzy lookup. The first slice returns the source ID, immutable revision ID, exact returned span and pinned provenance in each citation."
     },
     "status": "proposed"
   },
@@ -744,7 +744,7 @@
         "review:docs/iomr-alpha/review-baseline.md#U-03"
       ],
       "category": "security",
-      "acceptance": "A caller given a restricted node ID cannot retrieve its text or infer its existence through direct read."
+      "acceptance": "A caller given a restricted node ID cannot retrieve its text or infer its existence through direct read. In the first slice, evaluate the server-side source scope on every page before revealing text or revision existence; unavailable and out-of-scope evidence are indistinguishable to an unauthorised caller."
     },
     "status": "proposed"
   },
@@ -984,7 +984,7 @@
         "limits:docs/v1-known-limitations.md#Retrieval Quality"
       ],
       "category": "quality",
-      "acceptance": "Real-Mongo test matrix covers full and diff rebuild, direct-ID bypass, historical audit failure and multi-page reconstruction."
+      "acceptance": "Real-Mongo test matrix covers full and diff rebuild, direct-ID bypass, historical audit failure and multi-page reconstruction. First local MCP acceptance: reconstruct an exact Unicode passage over multiple pages, invalidate both hit and continuation on re-ingestion, and verify a separate out-of-scope caller sees no text or existence hint."
     },
     "status": "proposed"
   },
