@@ -17,7 +17,7 @@ All requirements are **desired behavioural constraints**, not statements that ex
 
 This **first baseline** is a special bootstrap candidate because no valid TIRZAH consumer graph currently exists for the normal `propose_change` lifecycle to operate on. It is **not** a normal model mutation via SCL API and must be separately reviewed as a trust-root initialization; afterwards changes must use the API and trusted reviewer signature. No fabricated proposal/approval receipt. Never hand-edit canonical model data for routine changes.
 
-## First local slice: search → read → cite (proposed for review)
+## First local slice: search → read → cite (pilot only)
 
 **Outcome:** An authorised local agent can cite the exact text of a search hit, including the source and revision it came from. Re-ingestion never changes what an existing reference means. This is a test of the evidence contract, not a release or an authority transition.
 
@@ -27,7 +27,7 @@ This **first baseline** is a special bootstrap candidate because no valid TIRZAH
 | Draft PR #79 proposes paged verbatim reads by node ID. | Every page uses the same pinned revision, checks the caller's scope before returning anything, and carries citation-ready provenance. Node ID alone is not enough. |
 | Re-ingestion records a new epoch. | A changed source gets a different revision. An authorised caller presenting the old reference gets `stale_version` in this ordinary current-only slice. No silent fallback or historical read. |
 
-### Decisions to review before coding
+### Decisions accepted for the pilot
 
 - **Source continuity:** paths are not identities. Use an opaque logical source ID. Treat a rename as continuity only on an explicit, recorded association to that ID. Where continuity is unknown, do not attach a replacement automatically to the old source. A content hash can support integrity, not identity.
 - **Offsets:** use zero-based Unicode code-point offsets in the agreed canonical revision text; ranges are start-inclusive and end-exclusive. Never count UTF-8 bytes, UTF-16 units or display glyphs. Freeze the canonical text and mapping for each revision; do not normalise, trim or rewrite on read. Preserve raw provenance separately and do not claim raw byte offsets where no mapping exists.
@@ -39,7 +39,11 @@ This **first baseline** is a special bootstrap candidate because no valid TIRZAH
 2. Re-ingest changed content as the same explicitly identified source. The old hit **and** continuation return `stale_version` to the authorised caller without any newer text. A fresh search names the new revision. A second caller without scope to that source cannot read it from a known reference or distinguish a stale reference from unavailable evidence.
 3. Record the observed results, any storage or adapter changes required and any contract change they justify. Feed the evidence back into this candidate before freezing it for official validation.
 
-**Model trace:** `outcome-source-fidelity` and `outcome-continuous-evidence`; `model-search`, `model-evidence-read`, `model-revisions`, `model-access` and `model-conformance`. Refines requirements 04–06 (identity and staleness), 11–13 (read, provenance and access) and 29 (real-Mongo rebuild test), under `decision-u01-revision-pinning`. This section is a review note, not a change to canonical model records. After review, carry the accepted contract into those existing records rather than maintain a second specification.
+**Model trace:** `outcome-source-fidelity` and `outcome-continuous-evidence`; `model-search`, `model-evidence-read`, `model-revisions`, `model-access` and `model-conformance`. Refines requirements 04–06 (identity and staleness), 11–13 (read, provenance and access) and 29 (real-Mongo rebuild test), under `decision-u01-revision-pinning`. The pilot acceptance details are recorded on those existing requirements. This is not an official SCL validation or approval of the baseline.
+
+**Pilot observations:** The [tested implementation](https://github.com/gellsmore-svg/tirzah/tree/71a75b96581cb8707be1d0c11957541c441165e1) exercised the actual MCP stdio entry point against MongoDB 7.0.24. Both full and diff rebuild tests passed: the paged Unicode text reconstructed exactly; both old references returned `stale_version`; and an independently scoped caller received no source or revision information. The full suite passed (1,075 tests). This is runtime evidence for the scoped pilot only.
+
+**What the slice taught us:** Existing document IDs and search ranking can be reused. Existing node text does not by itself establish an exact source location. The pilot therefore checksum-verifies the original UTF-8 bytes, preserves an immutable snapshot and only cites node text whose exact span can be located unambiguously. The operator explicitly registers each revision against its source ID. For general rollout, design ingestion-time span recording and the lifecycle of snapshot registration rather than treating the manual pilot as a finished ingest contract.
 
 **Separate bootstrap trace to add before validation:** link a bootstrap governance Model to an existing appropriate Outcome (or justify a new Outcome), an explicit Requirement to that Model, and the governing Policy to the model trace using supported SCL relationships. Cite [PR #83](https://github.com/gellsmore-svg/tirzah/pull/83) as candidate policy evidence. The graph records the external approval, checkpoint acceptance and fail-closed requirements; it cannot confer authority on itself. No activation, untrusted network exposure, privileged history, Keturah compatibility rollout or migration of an existing corpus is part of this slice.
 
