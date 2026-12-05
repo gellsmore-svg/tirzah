@@ -49,8 +49,11 @@ def _current(db, source_id: ObjectId) -> dict | None:
     if len(trees) != 1:
         return None
     tree_id = trees[0]["_id"]
+    generation = doc.get("local_evidence_generation")
+    key = f"{source_id}:{tree_id}:{epoch}:{checksum}"
     return {
-        "key": f"{source_id}:{tree_id}:{epoch}:{checksum}",
+        "key": f"{key}:{generation}" if generation else key,
+        "generation": generation,
         "tree_id": tree_id,
         "epoch": epoch,
         "checksum": checksum,
@@ -72,6 +75,8 @@ def register_revision(db, source_id: ObjectId, raw: bytes, *, association: str) 
     current = _current(db, source_id)
     if not current or hashlib.sha256(raw).hexdigest() != current["checksum"]:
         raise ValueError("Source bytes do not match the current active ingestion.")
+    if current["generation"]:
+        raise ValueError("This ingestion uses parser-recorded spans; rebuild to regenerate them.")
     nodes = list(db.nodes.find(
         {"document_id": source_id, "tree_id": current["tree_id"],
          "ingestion_epoch": current["epoch"], "status": TREE_STATUS_ACTIVE},
@@ -88,6 +93,10 @@ def register_revision(db, source_id: ObjectId, raw: bytes, *, association: str) 
                 spans[str(node["_id"])] = [start, start + len(part)]
     if not spans or current != _current(db, source_id):
         raise ValueError("No exact spans, or the active ingestion changed.")
+    return _save_revision(db, source_id, current, text, spans, association)
+
+
+def _save_revision(db, source_id, current, text, spans, association):
     entry = {
         "_id": current["key"], "source_id": source_id, "revision_id": uuid4().hex,
         "text": text, "spans": spans,
@@ -95,7 +104,8 @@ def register_revision(db, source_id: ObjectId, raw: bytes, *, association: str) 
                        "source_sha256": current["checksum"],
                        "ingestion_epoch": current["epoch"],
                        "canonicalisation": "strict-utf8/no-normalisation-v1",
-                       "association": association.strip()},
+                       "association": association.strip(),
+                       "span_basis": "positioned-parser-v1" if current["generation"] else "manual-exact-match"},
     }
     try:
         db.local_evidence_revisions.insert_one(entry)
@@ -106,6 +116,65 @@ def register_revision(db, source_id: ObjectId, raw: bytes, *, association: str) 
         entry = previous
     return {"source_id": str(source_id), "revision_id": entry["revision_id"],
             "mapped_nodes": len(spans)}
+
+
+def prepare_ingestion_evidence(result, config) -> None:
+    if getattr(config, "local_evidence_at_ingestion", False):
+        # An operator grouping epoch is not a revision ID. In a diff rebuild
+        # the same tree, epoch and source bytes may all be reused.
+        result.local_evidence_generation = uuid4().hex
+
+
+def publish_ingestion_evidence(db, result, inserted, text: str, *, association: str) -> None:
+    """Record verified parser spans after a graph write; leave no partial snapshot."""
+    generation = result.local_evidence_generation
+    if generation is None:
+        return
+    inserted["local_evidence"] = {"status": "unavailable", "reason": "no_verified_spans"}
+    raw = text.encode("utf-8")
+    if len(raw) > MAX_BYTES or len(result.nodes) > MAX_NODES:
+        inserted["local_evidence"]["reason"] = "source_limit"
+        return
+    if not any(node.source_span is not None for node in result.nodes):
+        return
+    try:
+        source_id = ObjectId(inserted["document_id"])
+        current = _current(db, source_id)
+        if (not current or current["generation"] != generation
+                or current["tree_id"] != ObjectId(inserted["tree_id"])
+                or current["checksum"] != hashlib.sha256(raw).hexdigest()):
+            inserted["local_evidence"]["reason"] = "source_changed"
+            return
+        rows = list(db.nodes.find(
+            {"document_id": source_id, "tree_id": current["tree_id"], "status": TREE_STATUS_ACTIVE},
+            {"node_key": 1, "text": 1},
+        ).limit(MAX_NODES + 1))
+        if len(rows) > MAX_NODES:
+            inserted["local_evidence"]["reason"] = "source_limit"
+            return
+        by_key = {row["node_key"]: row for row in rows}
+        spans = {}
+        for node in result.nodes:
+            span = node.source_span
+            if span is None:
+                continue
+            row = by_key.get(node.node_key)
+            if (not isinstance(span, list) or len(span) != 2
+                    or any(type(offset) is not int for offset in span)):
+                return
+            start, end = span
+            if (not row or not 0 <= start < end <= len(text)
+                    or row["text"] != node.text or text[start:end] != node.text):
+                return
+            spans[str(row["_id"])] = span
+        if spans and current == _current(db, source_id):
+            inserted["local_evidence"] = {
+                "status": "ready", **_save_revision(db, source_id, current, text, spans, association),
+            }
+    except (PyMongoError, ValueError):
+        # Graph ingestion is already durable. Never advertise the graph write
+        # as a failed ingestion and blindly retry it on a separate write error.
+        inserted["local_evidence"]["reason"] = "snapshot_write_unverified"
 
 
 def _ref(source_id, revision_id, node_id, start, end):
@@ -137,7 +206,8 @@ def evidence_handlers(db, source_scope: frozenset[ObjectId]):
                 for hit in search_nodes(db, query=query, document_id=str(source), limit=limit):
                     node_id = hit["node_id"]
                     if (hit.get("tree_id") != str(current["tree_id"])
-                            or hit.get("ingestion_epoch") != current["epoch"]
+                            or (not current["generation"]
+                                and hit.get("ingestion_epoch") != current["epoch"])
                             or node_id not in revision["spans"]):
                         continue
                     start, end = revision["spans"][node_id]
@@ -183,11 +253,11 @@ def evidence_handlers(db, source_scope: frozenset[ObjectId]):
             span = revision["spans"].get(node_id)
             if not span or not span[0] <= start < end <= span[1]:
                 return unavailable
-            if not db.nodes.find_one({
-                "_id": _object_id(node_id), "document_id": source,
-                "tree_id": current["tree_id"], "ingestion_epoch": current["epoch"],
-                "status": TREE_STATUS_ACTIVE,
-            }, {"_id": 1}):
+            node_filter = {"_id": _object_id(node_id), "document_id": source,
+                           "tree_id": current["tree_id"], "status": TREE_STATUS_ACTIVE}
+            if not current["generation"]:
+                node_filter["ingestion_epoch"] = current["epoch"]
+            if not db.nodes.find_one(node_filter, {"_id": 1}):
                 return unavailable
             page_end = min(end, start + max_chars)
             if current != _current(db, source):

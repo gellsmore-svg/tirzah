@@ -59,6 +59,8 @@ class IngestedNode(BaseModel):
     usage_score: int = 0
     continuity_critical: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # Transient parser coordinate; only the verified revision map persists it.
+    source_span: list[int] | None = Field(default=None, exclude=True)
 
 
 class IngestionResult(BaseModel):
@@ -72,6 +74,7 @@ class IngestionResult(BaseModel):
     tree_status: str = TREE_STATUS_ACTIVE
     ingestion_epoch: str | None = None
     created_at: datetime = Field(default_factory=utc_now)
+    local_evidence_generation: str | None = None
     # Parser report: canonical kind, chunk strategy, dropped/normalised content.
     source_analysis: dict[str, Any] = Field(default_factory=dict)
 

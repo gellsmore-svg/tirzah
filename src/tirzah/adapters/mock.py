@@ -7,12 +7,16 @@ from tirzah.ingestion.formats import (
     chunk_strategy_for,
     format_labels_for,
     parse_structure,
+    parse_positioned_markdown,
     strip_front_matter,
 )
 from tirzah.models.ingestion import IngestedNode, IngestionResult, SourceRef
 
 
 class MockIngestionAdapter:
+    def __init__(self, *, preserve_source_spans: bool = False):
+        self.preserve_source_spans = preserve_source_spans
+
     def process(
         self,
         path: Path,
@@ -24,6 +28,9 @@ class MockIngestionAdapter:
         title = first_heading(strip_front_matter(text)) or path.stem
         analysis: dict = {}
         sections = parse_structure(text, kind, title, analysis=analysis)
+        if self.preserve_source_spans and kind in {"text", "markdown"}:
+            sections = parse_positioned_markdown(text, title)
+            analysis["parser"] = "parse_positioned_markdown"
         if kind == "html" and sections:
             title = sections[0]["title"] or title
         labels = normalized_extra_labels([*(extra_labels or []), *format_labels_for(kind)])
@@ -40,6 +47,7 @@ class MockIngestionAdapter:
                         title=section["title"],
                         text=section["text"],
                         labels=["source_section"],
+                        source_span=section.get("source_span"),
                         metadata={
                             "adapter": "mock",
                             "chunk_strategy": strategy,
@@ -59,6 +67,8 @@ class MockIngestionAdapter:
                             title=f"{section['title']} / paragraph {paragraph_index}",
                             text=paragraph,
                             labels=["source_chunk"],
+                            source_span=(section["paragraph_spans"][paragraph_index - 1]
+                                         if "paragraph_spans" in section else None),
                             metadata={
                                 "adapter": "mock",
                                 "chunk_strategy": f"{strategy}_chunks",
