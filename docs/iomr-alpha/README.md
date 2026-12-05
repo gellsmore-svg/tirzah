@@ -5,6 +5,10 @@
 ## Why this exists
 TIRZAH already has extensive prose requirements, architecture decisions and code. This is the first **structured candidate** using SCL's `iomr-evolved` 2.0.0 record and relationship types, so future changes can be governed by SCL's semantic proposal API rather than a second informal specification. The baseline models both the existing product and the proposed agent-facing improvements from [issue #81](https://github.com/gellsmore-svg/tirzah/issues/81).
 
+## Model identity and use
+
+See the [product model boundary and preflight](model-boundary.md) for the naming convention and the authoring-time check.
+
 ## Files and coverage
 - `imk.json`: consumer project declaration and pinned source pointers.
 - `meta/iomr-model/metamodel.json`: SCL `iomr-evolved` 2.0.0 identity and relationship rules.
