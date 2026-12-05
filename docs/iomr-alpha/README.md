@@ -8,7 +8,7 @@ TIRZAH already has extensive prose requirements, architecture decisions and code
 ## Files and coverage
 - `imk.json`: consumer project declaration and pinned source pointers.
 - `meta/iomr-model/metamodel.json`: SCL `iomr-evolved` 2.0.0 identity and relationship rules.
-- `meta/iomr-model/nodes/records.json`: project, 3 intents, 9 measurable outcomes, 11 interaction models, 30 acceptance-bearing requirements, actors/systems, two policies and three proposed Decisions.
+- `meta/iomr-model/nodes/records.json`: project, 3 intents, 10 measurable outcomes, 12 interaction models, 35 acceptance-bearing requirements, actors/systems, three policies and three proposed Decisions.
 - `meta/iomr-model/relationships/links.json`: `delivers`, `serves`, `specifies`, `involves`, `constrains` and `belongs_to` links.
 - `docs/iomr-alpha/review-baseline.md`: snapshot of the agreed U-01/U-02/U-03 design.
 
@@ -39,7 +39,7 @@ This **first baseline** is a special bootstrap candidate because no valid TIRZAH
 2. Re-ingest changed content as the same explicitly identified source. The old hit **and** continuation return `stale_version` to the authorised caller without any newer text. A fresh search names the new revision. A second caller without scope to that source cannot read it from a known reference or distinguish a stale reference from unavailable evidence.
 3. Record the observed results, any storage or adapter changes required and any contract change they justify. Feed the evidence back into this candidate before freezing it for official validation.
 
-**Model trace:** `outcome-source-fidelity` and `outcome-continuous-evidence`; `model-search`, `model-evidence-read`, `model-revisions`, `model-access` and `model-conformance`. Refines requirements 04–06 (identity and staleness), 11–13 (read, provenance and access) and 29 (real-Mongo rebuild test), under `decision-u01-revision-pinning`. The pilot acceptance details are recorded on those existing requirements. This is not an official SCL validation or approval of the baseline.
+**Model trace:** `outcome-source-fidelity` and `outcome-continuous-evidence`; `model-search`, `model-evidence-read`, `model-revisions`, `model-access` and `model-conformance`. Refines requirements 04–06 (identity and staleness), 11–13 (read, provenance and access) and 29 (real-Mongo rebuild test), under `decision-u01-revision-pinning`. The pilot acceptance details are recorded on those existing requirements. Runtime evidence is separate from model validation or approval.
 
 **Pilot observations:** The [tested implementation](https://github.com/gellsmore-svg/tirzah/tree/71a75b96581cb8707be1d0c11957541c441165e1) exercised the actual MCP stdio entry point against MongoDB 7.0.24. Both full and diff rebuild tests passed: the paged Unicode text reconstructed exactly; both old references returned `stale_version`; and an independently scoped caller received no source or revision information. The full suite passed (1,075 tests). This is runtime evidence for the scoped pilot only.
 
@@ -47,11 +47,19 @@ This **first baseline** is a special bootstrap candidate because no valid TIRZAH
 
 **Ingestion follow-up evidence:** The [second pilot slice](https://github.com/gellsmore-svg/tirzah/tree/4d6356f4d5b567b019cd492f66d9afd58bcd9e20) records positions during deterministic UTF-8 text/Markdown parsing and publishes a checksum-verified snapshot automatically when opted in. Separate occurrences of identical text receive distinct offsets. Real-Mongo CLI/MCP tests covered both rebuild modes (including a diff that retained the node ID), reuse of the same grouping epoch and input bytes, compare-only without publication, inbox capture, and unavailable exact evidence on a transformed format. The full suite passed (1,079 tests). Snapshot publication remains separate from the graph write; a missing verified snapshot leaves the current source undiscoverable in the pilot. This is not a rollout, production storage guarantee or approval of the canonical baseline.
 
-**Separate bootstrap trace to add before validation:** link a bootstrap governance Model to an existing appropriate Outcome (or justify a new Outcome), an explicit Requirement to that Model, and the governing Policy to the model trace using supported SCL relationships. Cite [PR #83](https://github.com/gellsmore-svg/tirzah/pull/83) as candidate policy evidence. The graph records the external approval, checkpoint acceptance and fail-closed requirements; it cannot confer authority on itself. No activation, untrusted network exposure, privileged history, Keturah compatibility rollout or migration of an existing corpus is part of this slice.
+## Bootstrap governance evidence
+
+The source for this proposed trace is [Tirzah draft PR #83, policy at b73d609](https://github.com/gellsmore-svg/tirzah/blob/b73d609c84114ef07fbb0e7e0d943cae6bf76614/docs/iomr-bootstrap-governance.md). The model cites that exact revision, not a floating branch. This is candidate policy evidence, not implemented control or authority.
+
+`intent-govern-memory` → `outcome-verifiable-baseline-authority` → `model-govern-baseline-bootstrap` → requirements `31–35`. `policy-baseline-external-authority` constrains the interaction and each requirement. Baseline authority is a distinct outcome: scoped access can be correct for a caller while the entire baseline is unapproved or unverifiable.
+
+The proposed process establishes authority outside the model, validates frozen input before attestation, checks exact human authorisation for each lifecycle transition, and makes independent checkpoint acceptance and store agreement prerequisites to governed use. An unresolved intent, mismatch or unverified current state blocks all ordinary governed reads and writes. Recovery can only finish the exact authorised event, abandon a proven non-commit after fencing the writer, or move to a freshly authorised null state when reconciliation is safe; uncertainty keeps service closed. Enforced entry-point coverage and real recovery tests are gates before activation. The model does not select a checkpoint implementation or custody operator.
+
+No activation, untrusted network exposure, privileged history, Keturah compatibility rollout or migration of an existing corpus is part of the evidence pilot.
 
 ## How to validate and review
 1. Check out this draft branch in a clean workspace and install a pinned version of [SCL](https://github.com/gellsmore-svg/SCL) compatible with `iomr-evolved 2.0.0`.
-2. Run the SCL product-model validator (`imk api validate_model --json '{}'` or the corresponding installed `scl` API operation). Review **all** findings, including evidence anchors, source integrity, participant links, model coverage and traces. No claim is made that official validation was run by this author.
+2. Run the SCL product-model validator (`imk api validate_model --json '{}'` or the corresponding installed `scl` API operation). Review **all** findings, including evidence anchors, source integrity, participant links, model coverage and traces. A clean draft validation is not activation evidence; rerun on the frozen final candidate after governance review.
 3. Walk the Intent → Outcome → Model → Requirement chains and Decision → `constrains` → Requirement links. Confirm that requirements 04–06/11–13/29 are constrained by U-01, 07/09/11/24–26/30 by U-02, and 13/15/18/20–23/29 by U-03.
 4. Challenge current/target status, scope and overreach. In particular, resolve the source-association rule, revision offset unit and migration, capability group/individual fingerprint format, deletion retention policies, privacy/error semantics and actual actor trust boundary.
 5. Agree how the bootstrap is approved and merged; **then** use `get_context` → `propose_change` → `validate_proposal` → `preview_change` → externally signed `approve_change` → `commit_change` for subsequent changes.
@@ -63,4 +71,4 @@ This **first baseline** is a special bootstrap candidate because no valid TIRZAH
 - Do not silently broaden ACL or treat metadata trust scores as eligibility.
 - Validate against **real MongoDB** and cross-adapter agent scenarios before announcing conformance.
 
-**Primary review questions for Eve:** Is the Intent/Outcome breakdown truly product-wide? Are the interaction participants meaningful? Do the 30 proposed requirements correctly distinguish existing behaviour, target changes and policy gaps? Are U-01/U-02/U-03 decisions constraining the right requirements without copying Keturah's own contract? What is missing from lifecycle/security/operational acceptance?
+**Primary review questions for Eve:** Is the Intent/Outcome breakdown truly product-wide? Are the interaction participants meaningful? Do the 35 proposed requirements correctly distinguish existing behaviour, target changes and policy gaps? Are U-01/U-02/U-03 decisions constraining the right requirements without copying Keturah's own contract? What is missing from lifecycle/security/operational acceptance?

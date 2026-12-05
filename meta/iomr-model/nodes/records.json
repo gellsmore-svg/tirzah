@@ -1073,5 +1073,152 @@
       ]
     },
     "status": "proposed"
+  },
+  {
+    "id": "outcome-verifiable-baseline-authority",
+    "type": "Outcome",
+    "name": "Verifiable baseline authority",
+    "description": "At most one independently authorised baseline governs ordinary operations, and none can govern on incomplete or unverifiable evidence.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "evaluation": "mixed",
+      "measurement": "check",
+      "measure": "A lifecycle and crash matrix verifies zero-or-one authority, covers every ordinary adapter, and shows retraction to null does not reinstate a predecessor."
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "model-govern-baseline-bootstrap",
+    "type": "Model",
+    "name": "Govern baseline bootstrap and recovery",
+    "description": "A designated human establishes external trust; a verifier checks the frozen validation result and independent action authorisation; the store records a pending transition and the checkpoint accepts its exact committed event before governed operation resumes. Audited recovery resolves interruption or keeps the gate closed.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ]
+    },
+    "status": "proposed",
+    "interaction": [
+      "human-system",
+      "system-system"
+    ]
+  },
+  {
+    "id": "actor-baseline-approver",
+    "type": "Actor",
+    "name": "Externally designated baseline approver",
+    "description": "Human identity and key established through the independent trust and custody process; the model does not grant this role.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ]
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "system-independent-checkpoint",
+    "type": "System",
+    "name": "Independent authority checkpoint",
+    "description": "Independently administered, authenticated and rollback-resistant store for the accepted authority head and pending intent, outside Git and TIRZAH MongoDB.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ]
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "policy-baseline-external-authority",
+    "type": "Policy",
+    "name": "Baseline authority must be externally established",
+    "description": "A graph, tool output, git merge, ranking decision or local database write cannot grant its own authority. Only externally authorised and independently checkpointed lifecycle events can govern.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ]
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "requirement-tirzah-31",
+    "type": "Requirement",
+    "name": "Establish independent bootstrap trust",
+    "description": "TIRZAH SHALL require independent out-of-band human identity and key binding, approver and revocation policy, operator-controlled verifier provisioning, and independent checkpoint custody outside the repository, graph and MongoDB before first approval or activation.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "category": "security",
+      "acceptance": "Missing, revoked, substituted or candidate-declared roots and missing checkpoint custody cannot approve or activate."
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "requirement-tirzah-32",
+    "type": "Requirement",
+    "name": "Bind approval and lifecycle authority to exact evidence",
+    "description": "TIRZAH SHALL require official SCL validation of the frozen candidate before a human signature binds its exact digest, validation receipt and SCL pin. Activation, replacement and retraction each require separately verified external human authorisation of the exact action and expected prior digest and generation, plus successor digest where applicable.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "category": "security",
+      "acceptance": "Reject a failed or mismatched validation, changed material, stale predecessor, unauthorised action and reused or self-asserted authority."
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "requirement-tirzah-33",
+    "type": "Requirement",
+    "name": "Accept authority only at an independent checkpoint",
+    "description": "TIRZAH SHALL retain one authenticated pending intent per accepted head, atomically commit pointer plus event in MongoDB, and accept only that exact durable authorised event at the independent checkpoint. Both stores must agree and no intent remain unresolved before governed operation resumes.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "category": "security",
+      "acceptance": "Concurrent transitions cannot both proceed; the exact retry is idempotent; acknowledged publication agrees on generation, baseline digest and chain head."
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "requirement-tirzah-34",
+    "type": "Requirement",
+    "name": "Resolve interrupted baseline transitions without rollback",
+    "description": "TIRZAH SHALL separately authorise and audit recovery, finish only an exact durable authorised event, or abandon only a proven non-commit with the old writer fenced. Otherwise stay closed unless verified evidence permits a fresh externally authorised null transition that preserves disputed history and never reinstates a predecessor.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "category": "security",
+      "acceptance": "Crash before commit, between MongoDB and checkpoint commits, and after publication yields only an evidenced resolution; stale writes, restored snapshots and conflicting retries cannot create authority."
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "requirement-tirzah-35",
+    "type": "Requirement",
+    "name": "Enforce verified baseline authority at every ordinary entry point",
+    "description": "TIRZAH SHALL check accepted current authority before governed reads and writes (API, MCP, CLI, workers, ingestion, graph and history), block on pending, missing, retracted or unverifiable authority, and isolate separately authorised audited administrative recovery from ordinary operations.",
+    "metadata": {
+      "basis": "derived",
+      "evidence": [
+        "bootstrap-governance:docs/iomr-alpha/README.md#Bootstrap governance evidence"
+      ],
+      "category": "security",
+      "acceptance": "Each adapter fails closed when authority is null or disputed; only isolated recovery can proceed and no predecessor is silently reinstated."
+    },
+    "status": "proposed"
   }
 ]

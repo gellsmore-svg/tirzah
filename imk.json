@@ -37,6 +37,11 @@
       "alias": "review",
       "path": "docs/iomr-alpha/review-baseline.md",
       "ref": "https://github.com/gellsmore-svg/tirzah/issues/81#issuecomment-7147242134"
+    },
+    {
+      "alias": "bootstrap-governance",
+      "path": "docs/iomr-alpha/README.md",
+      "ref": "https://github.com/gellsmore-svg/tirzah/blob/b73d609c84114ef07fbb0e7e0d943cae6bf76614/docs/iomr-bootstrap-governance.md"
     }
   ],
   "expect": [
@@ -46,6 +51,14 @@
     "intent-govern-memory",
     "decision-u01-revision-pinning",
     "decision-u02-keturah-contracts",
-    "decision-u03-audited-history"
+    "decision-u03-audited-history",
+    "outcome-verifiable-baseline-authority",
+    "model-govern-baseline-bootstrap",
+    "policy-baseline-external-authority",
+    "requirement-tirzah-31",
+    "requirement-tirzah-32",
+    "requirement-tirzah-33",
+    "requirement-tirzah-34",
+    "requirement-tirzah-35"
   ]
 }
