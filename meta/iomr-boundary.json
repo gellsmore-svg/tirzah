@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "product": {
+    "projectId": "project-tirzah",
+    "name": "Tirzah Engine",
+    "releaseVersionSource": "pyproject.toml#project.version"
+  },
+  "productModel": {
+    "id": "tirzah-product-model",
+    "name": "Tirzah Product Model",
+    "manifest": "imk.json",
+    "revisionSource": "scl:get_context:model_revision",
+    "use": "build-time-specification",
+    "runtimeConsumers": []
+  }
+}
