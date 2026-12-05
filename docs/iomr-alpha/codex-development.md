@@ -4,6 +4,27 @@ This development branch combines the [Tirzah Product Model candidate (#82)](http
 
 The product model defines intended behaviour and acceptance. Tirzah Engine is the runtime. Code must not consult SCL, a model-approval service, an IOMR pointer or a checkpoint to serve memory. Runtime caller scope and source/revision integrity still apply. See [model identity and use](model-boundary.md) and [the local pilot](../local-evidence-pilot.md).
 
+## Traceability: Sam and Eve’s 24 November query-surface review
+
+Sources: [joint review baseline](https://github.com/gellsmore-svg/tirzah/issues/81#issuecomment-7146888872) and [U-01 to U-03 design decisions](https://github.com/gellsmore-svg/tirzah/issues/81#issuecomment-7147242134). The issue body is the initial candidate, not an approved contract. The requirement numbers below refer to the current Product Model graph, not the original issue numbering.
+
+| Joint direction | Current Product Model | Implementation status at the handoff |
+| --- | --- | --- |
+| Reuse the existing retrieval engine. Expose bounded, typed search and diagnostics rather than a free-form query DSL. | R07–R10 | Local evidence pilot exposes query and limit, not the proposed filters, hybrid/vector parity or query cursors. Start with one filter, not a storage redesign. |
+| Resolve scope and eligibility before ranking and limiting. Trust and endorsement only order permitted evidence. Re-check scope independently on other paths. | R08, R13, R15, R18–R20, R30 | Pilot tests scoped local search/read; not proof for every adapter, graph, historical read or network deployment. Issue #18 remains a separate deployment gate. |
+| Use stable logical source IDs, immutable revision IDs and exact offsets; preserve provenance and never redirect a stale reference to latest text. | U-01; R01–R06, R11–R13, R29 | The opt-in text/Markdown citation pilot exercises exact paged source reads, rebuilds and stale-reference rejection. A search preview is not a citation. |
+| Navigate documents and graphs with typed filters and budgets; assemble multi-source context with source-specific evidence. | R14–R17, R20 | Not delivered by the local citation pilot. |
+| Advertise compatible Keturah capability groups and exact per-tool fingerprints, pin session semantics, and tag portable references with their minimum requirements. | U-02; R24–R26 and the capability negotiation interaction | Modelled, not implemented by the local citation pilot. |
+| Keep revision content, lifecycle, privileged inspection and deletion authority distinct; audit privileged reads and fail closed if mandatory audit cannot be persisted. | U-03; R21–R23, R29 | Ordinary stale-read refusal is not historical access, expiry or deletion. |
+
+### Follow-up for model and test review
+
+- **Preview projection:** the independent legacy MCP 400-character preview change is mentioned in [the review baseline](review-baseline.md), but has no explicit graph acceptance criterion. Propose a bounded, clearly labelled discovery preview with explicit truncation and an authorised exact-read reference where supported. A preview may be derived; do not present it as source truth. No unbounded responses and no arbitrary new length requirement.
+- **Cross-document evidence:** R16 covers multiple documents in general. Make Eve’s “What did X say about Y across documents?” a named real-Mongo acceptance case. Include two eligible sources with distinct source/revision/span references, an ineligible distractor, exact follow-up reads, and permitted omissions diagnostics. Explicitly prove trust can reorder eligible hits but cannot expand eligibility; do not require every mode in the first lexical slice.
+- **Do not infer cross-adapter parity from compatibility (R28):** the initial issue proposed this, but the graph does not explicitly require the same ordered authorised hit IDs, page boundaries and diagnostics for equivalent MCP, Python and permitted HTTP requests on the same snapshot. Propose this under R28/R29, with an explicit unsupported/degraded response where a mode cannot be offered. Check the original issue’s other candidate details separately: explicit origin-versus-ingestion date filter semantics, evidence text treated as inert data, and later-phase comparison of revisions/contradictions. None is a reason to widen this first slice.
+
+These are review inputs for the next SCL/IOMR proposal, not edits to the canonical graph or an expansion of the current implementation task. The [superseded #83 draft](https://github.com/gellsmore-svg/tirzah/pull/83) is not a memory runtime requirement. [SCL #23](https://github.com/gellsmore-svg/SCL/issues/23) remains a separate candidate for reusable artefact attestation.
+
 ## Local setup (Linux or WSL)
 
 From an existing Tirzah clone, keep your current checkout intact and start in a worktree:
