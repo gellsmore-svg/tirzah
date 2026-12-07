@@ -1,0 +1,1323 @@
+{
+  "title": "Tirzah constrained semantic engine — clean-sheet product model",
+  "changes": [
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-semantic-engine-design",
+        "path": "design-work/semantic-engine-iomr/design-basis.md",
+        "ref": "2026-12-07-discussion-candidate"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-constrained-semantic-memory",
+        "type": "Intent",
+        "name": "Constrained semantic memory",
+        "description": "Enable independent consumers to preserve, inspect, navigate and evolve evidence and semantic relationships within explicit contextual, chronological, access and integrity constraints.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Overarching intent"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-preserve-evidence",
+        "type": "Intent",
+        "name": "Preserve inspectable evidence",
+        "description": "Preserve trustworthy source information, identity, revisions, locations and provenance independently of interpretations.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Refinements of purpose"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "refines",
+        "from": "intent-preserve-evidence",
+        "to": "intent-constrained-semantic-memory",
+        "rationale": "This is a distinct refinement of the overarching constrained semantic memory purpose.",
+        "id": "intent-preserve-evidence-refines-intent-constrained-semantic-memory"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-evolve-semantic-relationships",
+        "type": "Intent",
+        "name": "Enable disciplined relationship evolution",
+        "description": "Enable consumers to express, inspect and evolve semantic relationship assertions under declared constraints without losing their grounds or distinct alternatives.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Refinements of purpose"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "refines",
+        "from": "intent-evolve-semantic-relationships",
+        "to": "intent-constrained-semantic-memory",
+        "rationale": "This is a distinct refinement of the overarching constrained semantic memory purpose.",
+        "id": "intent-evolve-semantic-relationships-refines-intent-constrained-semantic-memory"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-coexisting-mappings",
+        "type": "Intent",
+        "name": "Sustain coherent independent mappings",
+        "description": "Enable independently identifiable semantic mappings over shared evidence and assertions with coherent scoped selection and recoverable transitions.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Refinements of purpose"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "refines",
+        "from": "intent-coexisting-mappings",
+        "to": "intent-constrained-semantic-memory",
+        "rationale": "This is a distinct refinement of the overarching constrained semantic memory purpose.",
+        "id": "intent-coexisting-mappings-refines-intent-constrained-semantic-memory"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-composable-memory-operations",
+        "type": "Intent",
+        "name": "Enable composable memory operations",
+        "description": "Enable independent consumers to efficiently compose bounded memory retrieval, navigation and mutation strategies without compulsory engine-owned cognitive orchestration.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Refinements of purpose"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "refines",
+        "from": "intent-composable-memory-operations",
+        "to": "intent-constrained-semantic-memory",
+        "rationale": "This is a distinct refinement of the overarching constrained semantic memory purpose.",
+        "id": "intent-composable-memory-operations-refines-intent-constrained-semantic-memory"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-enforce-memory-integrity",
+        "type": "Intent",
+        "name": "Preserve integrity and authority",
+        "description": "Maintain contextual access, mutation authority, referential and chronological integrity, transactional coherence and resource bounds throughout memory operations.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Refinements of purpose"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "refines",
+        "from": "intent-enforce-memory-integrity",
+        "to": "intent-constrained-semantic-memory",
+        "rationale": "This is a distinct refinement of the overarching constrained semantic memory purpose.",
+        "id": "intent-enforce-memory-integrity-refines-intent-constrained-semantic-memory"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "system-semantic-consumer",
+        "type": "System",
+        "name": "Independent semantic consumer",
+        "description": "An authorised consuming application or AI that determines retrieval, interpretation and cognitive strategy; no particular provider or dependency.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "system-tirzah-engine",
+        "type": "System",
+        "name": "Tirzah semantic engine",
+        "description": "The constrained memory and relationship engine governed by this product model.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-exact-evidence",
+        "type": "Outcome",
+        "name": "Exact inspectable evidence",
+        "description": "An authorised consumer can retrieve exact source information with stable identity, immutable revision, location and provenance.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "measure": "Ingest A/B, read cited bytes or precisely defined text spans, revise A, verify same logical ID and new revision; previously issued references never silently return changed information.",
+          "measurement": "judgement",
+          "evaluation": "human-judgement",
+          "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-exact-evidence",
+        "to": "intent-preserve-evidence",
+        "rationale": "This observable outcome provides evidence of progress towards the particular product purpose.",
+        "id": "outcome-exact-evidence-delivers-intent-preserve-evidence"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-exact-evidence",
+        "type": "Model",
+        "name": "Record and inspect evidence",
+        "description": "Consumer records evidence and obtains revision-specific references, locates and reads precise content, then records a later source revision; engine preserves identity and explicitly handles stale references.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        },
+        "interaction": [
+          "system-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-exact-evidence",
+        "to": "outcome-exact-evidence",
+        "rationale": "The interaction between engine and consumer enables this observable outcome.",
+        "id": "model-exact-evidence-serves-outcome-exact-evidence"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-exact-evidence",
+        "to": "system-semantic-consumer",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-exact-evidence-involves-system-semantic-consumer"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-exact-evidence",
+        "to": "system-tirzah-engine",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-exact-evidence-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-stable-evidence-identity",
+        "type": "Requirement",
+        "name": "Stable source and revision identity",
+        "description": "Tirzah SHALL distinguish logical source identity, immutable source revision and locatable evidence within that revision, without identifying sources by mutable storage location alone.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Record source A, move its storage location, and revise its content through an authorised operation. Logical identity remains stable, revision identity changes for changed evidence and exact references resolve or explicitly fail without rebinding.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-stable-evidence-identity",
+        "to": "model-exact-evidence",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-stable-evidence-identity-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-exact-evidence-read",
+        "type": "Requirement",
+        "name": "Exact bounded source access",
+        "description": "Tirzah SHALL provide bounded reads of original authorised information and explicit provenance, distinguishing source content from summaries, labels and inferred assertions.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Retrieve a long UTF-8 fixture in pages with a defined position convention; reconstruct and compare with original content, including non-ASCII and line endings. No summary is presented as original evidence; unavailable content is explicit.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-exact-evidence-read",
+        "to": "model-exact-evidence",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-exact-evidence-read-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-source-revision-integrity",
+        "type": "Requirement",
+        "name": "Preserve evidence revision semantics",
+        "description": "Tirzah SHALL preserve source revisions and distinguish current, historical, stale and unavailable evidence; interpretation changes shall not modify original source content.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "After a source revision and a semantic-only edit, inspect previous source reference under authorised historical access or explicit unavailable result; ordinary current lookup cannot silently substitute a different revision. Source bytes and digest remain unchanged by semantic-only edit.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-source-revision-integrity",
+        "to": "model-exact-evidence",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-source-revision-integrity-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-relationship-evolution",
+        "type": "Outcome",
+        "name": "Inspectable evolving assertions",
+        "description": "Consumers can construct, inspect, revise and retire semantically typed assertions, including meaningful alternatives, with preserved grounds and history.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "measure": "Create initial A-B assertion, add later grounds C, revise or add alternative, inspect history and grounds; invalid endpoints and disallowed types or lifecycle transitions are refused.",
+          "measurement": "judgement",
+          "evaluation": "human-judgement",
+          "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-relationship-evolution",
+        "to": "intent-evolve-semantic-relationships",
+        "rationale": "This observable outcome provides evidence of progress towards the particular product purpose.",
+        "id": "outcome-relationship-evolution-delivers-intent-evolve-semantic-relationships"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-relationship-evolution",
+        "type": "Model",
+        "name": "Author and inspect semantic assertions",
+        "description": "An authorised consumer defines or selects the applicable semantic contract, proposes a relationship assertion with context, origin and grounds, reads and evolves it; the engine enforces the declared contract and records change without deciding cognitive truth.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models",
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+          ]
+        },
+        "interaction": [
+          "system-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-relationship-evolution",
+        "to": "outcome-relationship-evolution",
+        "rationale": "The interaction between engine and consumer enables this observable outcome.",
+        "id": "model-relationship-evolution-serves-outcome-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-relationship-evolution",
+        "to": "system-semantic-consumer",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-relationship-evolution-involves-system-semantic-consumer"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-relationship-evolution",
+        "to": "system-tirzah-engine",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-relationship-evolution-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-relationship-assertion-contract",
+        "type": "Requirement",
+        "name": "Declared semantic relationship constraints",
+        "description": "Tirzah SHALL enforce an explicitly identified, inspectable, consumer-configurable semantic contract for relationship assertions, including valid endpoint identity, applicable type, direction and declared contextual or lifecycle constraints. Authorised consumers define the applicable semantic constraints; Tirzah enforces them without determining semantic truth or permitting configured constraints to bypass universal integrity, access or authority controls.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Derived from the owner-stated decision decision-consumer-configurable-semantic-enforcement; the endpoint, direction, context, lifecycle and revision details are inferred and remain for owner review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+          ],
+          "acceptance": "Given two authorised consumer-declared semantic contracts over shared evidence, accept or reject the same candidate relationship according to each applicable contract, including endpoint/type/direction/context violations. Inspect applicable contract identity and version; unsupported rules and violations are explicit. A consumer cannot weaken engine integrity or obtain additional access through configuration. No unrestricted executable rule language is assumed.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-relationship-assertion-contract",
+        "to": "model-relationship-evolution",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-relationship-assertion-contract-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-assertion-identity-and-alternatives",
+        "type": "Requirement",
+        "name": "Distinct assertion identities",
+        "description": "Tirzah SHALL distinguish semantic assertion identity from an endpoint/type triple, and preserve independently meaningful contextual or competing assertions over shared evidence without conflating them with chronological revisions.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Create two meaningful assertions with the same endpoint/type and differing grounds or context. Retrieve both with identities and attribution; revising one does not overwrite the other. Redundant identical submissions follow defined idempotency/duplicate semantics.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-assertion-identity-and-alternatives",
+        "to": "model-relationship-evolution",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-assertion-identity-and-alternatives-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-assertion-provenance",
+        "type": "Requirement",
+        "name": "Preserve relationship grounds and origin",
+        "description": "Tirzah SHALL preserve the identified information, grounds, origin, context, recorded time and available uncertainty or review status of assertions, distinguishing observed structure from inferred interpretation.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Inspect an ingestion assertion, a derived assertion and an authorised reviewed assertion; recover their respective grounds, evidence revisions, origin and status without declaring later or more confident assertions inherently true.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-assertion-provenance",
+        "to": "model-relationship-evolution",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-assertion-provenance-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-assertion-lifecycle",
+        "type": "Requirement",
+        "name": "Recoverable relationship evolution",
+        "description": "Tirzah SHALL support authorised create, inspect, revise and retire operations on relationship assertions without silently erasing earlier meaning or overriding independently held authority; physical erasure is a separate retention operation.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Revise and retire an assertion, then recover its earlier recorded state and grounds; a competing assertion remains unchanged and unauthorised overwrite is refused. Unknown earlier history is explicit, not fabricated.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-assertion-lifecycle",
+        "to": "model-relationship-evolution",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-assertion-lifecycle-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-coherent-mappings",
+        "type": "Outcome",
+        "name": "Coexisting selectable mappings",
+        "description": "Live, historical, candidate and experimental semantic mappings coexist and can be compared and selected without corrupting shared evidence or readers' coherent view.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "measure": "Prepare candidate from current, change one interpretation, compare affected views, switch scoped selection with expected revision while a reader is active, inspect earlier view and restore selection without erasing history.",
+          "measurement": "judgement",
+          "evaluation": "human-judgement",
+          "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-coherent-mappings",
+        "to": "intent-coexisting-mappings",
+        "rationale": "This observable outcome provides evidence of progress towards the particular product purpose.",
+        "id": "outcome-coherent-mappings-delivers-intent-coexisting-mappings"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-coherent-mappings",
+        "type": "Model",
+        "name": "Construct compare and select mappings",
+        "description": "Consumer derives and edits an alternative mapping, compares it with current, validates it and requests selection change; engine provides a coherent view and explicit historical recovery.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        },
+        "interaction": [
+          "system-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-coherent-mappings",
+        "to": "outcome-coherent-mappings",
+        "rationale": "The interaction between engine and consumer enables this observable outcome.",
+        "id": "model-coherent-mappings-serves-outcome-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-coherent-mappings",
+        "to": "system-semantic-consumer",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-coherent-mappings-involves-system-semantic-consumer"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-coherent-mappings",
+        "to": "system-tirzah-engine",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-coherent-mappings-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-mapping-identity",
+        "type": "Requirement",
+        "name": "Independent mapping and revision identity",
+        "description": "Tirzah SHALL support distinct mapping identities and identifiable revisions over shared evidence and semantic assertions, independently of origin, source revision and active selection.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Create candidate and test mappings from active view, modify one candidate assertion, retrieve all views independently and confirm shared evidence and unrelated assertions are unchanged. No mandatory full-graph copy is prescribed.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mapping-identity",
+        "to": "model-coherent-mappings",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-mapping-identity-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-mapping-resolution",
+        "type": "Requirement",
+        "name": "Resolve coherent applicable views",
+        "description": "Tirzah SHALL provide an explicit coherent mapping view for a requested authorised context and revision or recorded time, distinguishing current, historical, alternatives and unavailable states without silently mixing revisions or selecting semantic truth.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Request active, candidate, earlier and unavailable views; each returned assertion belongs to the selected coherent context and includes traceable identity. Competing applicable assertions are distinguishable, and missing history never falls back to current.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mapping-resolution",
+        "to": "model-coherent-mappings",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-mapping-resolution-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-scoped-map-selection",
+        "type": "Requirement",
+        "name": "Consumer-controlled scoped selection",
+        "description": "Tirzah SHALL enable an authorised consumer to select a single default mapping revision within a defined context, without imposing a global default or deciding cognitive applicability; transitions must be conflict-safe and recoverable.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Switch default for context A with expected revision, leaving context B unchanged; reject stale competing selection and unauthorized requests; compare previous and current, restore earlier selection by explicit transition with intervening history retained.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scoped-map-selection",
+        "to": "model-coherent-mappings",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-scoped-map-selection-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-mapping-reader-coherence",
+        "type": "Requirement",
+        "name": "Coherent reads during mapping changes",
+        "description": "Tirzah SHALL preserve consistent scoped reads during candidate changes and mapping selection transitions, preventing partial publication or mixed-revision results.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Run bounded concurrent readers during candidate update and selection switch; every completed reader resolves entirely one valid view or receives explicit retry/unavailability. Record interruptions and latency; test restoration and interrupted change, without claiming zero downtime before measurement.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mapping-reader-coherence",
+        "to": "model-coherent-mappings",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-mapping-reader-coherence-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-primitive-composition",
+        "type": "Outcome",
+        "name": "Efficient composable primitives",
+        "description": "Independent consumers compose useful and predictable scoped retrieval, navigation and mutation without compulsory Tirzah-owned reasoning or planning.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "measure": "A deterministic client and AI client can retrieve exact evidence and follow relevant relationships with bounded operations; same-corpus comparison records evidence coverage, misses, latency, calls and token cost.",
+          "measurement": "judgement",
+          "evaluation": "human-judgement",
+          "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-primitive-composition",
+        "to": "intent-composable-memory-operations",
+        "rationale": "This observable outcome provides evidence of progress towards the particular product purpose.",
+        "id": "outcome-primitive-composition-delivers-intent-composable-memory-operations"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-primitive-composition",
+        "type": "Model",
+        "name": "Compose authorised memory operations",
+        "description": "Consumer composes search, filter, read, traverse and change primitives through the engine interface; engine supplies explicit results and diagnostics without prescribing reasoning strategy.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        },
+        "interaction": [
+          "system-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-primitive-composition",
+        "to": "outcome-primitive-composition",
+        "rationale": "The interaction between engine and consumer enables this observable outcome.",
+        "id": "model-primitive-composition-serves-outcome-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-primitive-composition",
+        "to": "system-semantic-consumer",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-primitive-composition-involves-system-semantic-consumer"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-primitive-composition",
+        "to": "system-tirzah-engine",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-primitive-composition-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-composable-read-primitives",
+        "type": "Requirement",
+        "name": "Bounded composable reads",
+        "description": "Tirzah SHALL expose efficient bounded composable operations for locating evidence, explicit filters, search candidates, adjacency and relationship traversal, pagination and batch reads, with inspectable score components where ranking is requested.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Compose a multi-step query over fixture with no engine-owned LLM planner; retrieve exact evidence and scoped graph neighbours, paginate without silent omission, and inspect score provenance or unsupported/degraded search diagnostics. Measure coverage, calls, latency and resource use.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-composable-read-primitives",
+        "to": "model-primitive-composition",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-composable-read-primitives-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-composable-mutation-primitives",
+        "type": "Requirement",
+        "name": "Constrained composable mutations",
+        "description": "Tirzah SHALL expose authorised composable evidence, assertion and mapping mutation primitives with explicit validation, typed failures and revision semantics, including bounded multi-operation changes where needed for coherence.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "A consumer-generated script using the scoped interface creates a relationship, derives a candidate mapping and requests a coherent change; valid operations succeed, invalid changes fail without partial semantic state, and stale revisions are explicit. No raw database access or arbitrary server-side code execution.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-composable-mutation-primitives",
+        "to": "model-primitive-composition",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-composable-mutation-primitives-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-independent-consumer-operation",
+        "type": "Requirement",
+        "name": "Independent operation without obligatory cognition",
+        "description": "Tirzah SHALL permit independently implemented consumers to determine query, retrieval, interpretation and consolidation strategy without mandatory internal LLM orchestration, specific model provider or remote hosting.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "A deterministic local client and a consuming AI using the same published primitive contracts perform the fixture without invoking an engine reasoning agent. Compare legacy retrieval under matched conditions; convenience orchestration may remain optional.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-independent-consumer-operation",
+        "to": "model-primitive-composition",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-independent-consumer-operation-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-memory-integrity",
+        "type": "Outcome",
+        "name": "Scoped trustworthy operation",
+        "description": "All memory operations preserve access, authority, declared constraints and coherent state under bounded resource use.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "measure": "A second scoped client cannot obtain denied evidence or derived information via search, graph, history, mapping or mutation; concurrent, invalid and oversized requests produce typed outcomes and no partial mutation.",
+          "measurement": "judgement",
+          "evaluation": "human-judgement",
+          "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-memory-integrity",
+        "to": "intent-enforce-memory-integrity",
+        "rationale": "This observable outcome provides evidence of progress towards the particular product purpose.",
+        "id": "outcome-memory-integrity-delivers-intent-enforce-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-memory-integrity",
+        "type": "Model",
+        "name": "Apply memory boundaries",
+        "description": "Consumer requests permitted or forbidden read and change operations; engine checks scope and authority before disclosure or traversal, validates contract and revision, enforces budgets and atomically records authorised changes.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+          ]
+        },
+        "interaction": [
+          "system-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-memory-integrity",
+        "to": "outcome-memory-integrity",
+        "rationale": "The interaction between engine and consumer enables this observable outcome.",
+        "id": "model-memory-integrity-serves-outcome-memory-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-memory-integrity",
+        "to": "system-semantic-consumer",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-memory-integrity-involves-system-semantic-consumer"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-memory-integrity",
+        "to": "system-tirzah-engine",
+        "rationale": "This logical system participant is involved in the governed memory interaction.",
+        "id": "model-memory-integrity-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-scope-before-discovery",
+        "type": "Requirement",
+        "name": "Access before discovery and ranking",
+        "description": "Tirzah SHALL enforce effective access on evidence, relationship grounds and derived views before ranking, traversal, enumeration or disclosure, including historical and candidate views and diagnostics.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scope-before-discovery",
+        "to": "model-memory-integrity",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-scope-before-discovery-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-mutation-authority",
+        "type": "Requirement",
+        "name": "Authority and integrity before mutation",
+        "description": "Tirzah SHALL enforce mutation authority, reference integrity and expected revision for operations affecting protected evidence, assertions, mapping selection and history; a caller's inferred meaning does not itself grant authority.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Attempt invalid reference, unauthorised update, stale revision and conflicting concurrent changes; reject with appropriate non-leaking diagnostics and preserve state. A valid authorised change records its origin and revision.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mutation-authority",
+        "to": "model-memory-integrity",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-mutation-authority-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-bounded-consistent-operations",
+        "type": "Requirement",
+        "name": "Bounded predictable operation",
+        "description": "Tirzah SHALL provide explicit resource bounds, completion/omission diagnostics and coherent mutation semantics for each exposed operation, without treating unavailable or truncated results as complete absence.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+          ],
+          "acceptance": "Exercise oversized request, bounded traversal, unavailable search capability, empty scope and interrupted multi-operation change; results distinguish complete, partial, degraded, denied or unavailable as appropriate without leaking restricted information or publishing partial mutation.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bounded-consistent-operations",
+        "to": "model-memory-integrity",
+        "rationale": "This testable constraint governs the interaction and its intended observable outcome.",
+        "id": "requirement-bounded-consistent-operations-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-semantic-contract-evolution",
+        "type": "Requirement",
+        "name": "Govern consumer semantic contract evolution",
+        "description": "Tirzah SHALL enable authorised consumers to configure and evolve their applicable semantic contracts with identifiable revisions, preserve the applicable interpretation of earlier assertions and mappings, and expose compatibility consequences before a changed contract is adopted. Contract changes shall not silently alter other contexts or bypass engine integrity, access or authority.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Derived from the owner-stated decision decision-consumer-configurable-semantic-enforcement; the endpoint, direction, context, lifecycle and revision details are inferred and remain for owner review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+          ],
+          "category": "governance",
+          "acceptance": "Given two consumer contexts with distinct contracts, revise one contract so an existing assertion is no longer permitted. Report the affected assertion or mapping and require an explicit compatible transition or rejection; the other context and earlier inspectable view remain unchanged. Reject an unauthorised contract modification or attempted bypass. Do not prescribe a particular schema language or automatic migration."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-semantic-contract-evolution",
+        "to": "model-relationship-evolution",
+        "rationale": "Constrains the configuration and evolution of the semantic contract governing relationship assertions.",
+        "id": "requirement-semantic-contract-evolution-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "decision-consumer-configurable-semantic-enforcement",
+        "type": "Decision",
+        "name": "Consumer-configurable semantic enforcement",
+        "description": "Tirzah enforces structural constraints and consumer-declared semantic constraints; the consuming intelligence owns cognitive judgement, including whether an asserted relationship is warranted by evidence. Authorised consumers configure the applicable semantic constraints rather than depend on a hardcoded vocabulary or rules. Configuring a contract is distinct from permission to change or bypass it, and no consumer configuration can weaken universal engine integrity, source identity, access or authority constraints.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "constrains",
+        "from": "decision-consumer-configurable-semantic-enforcement",
+        "to": "model-relationship-evolution",
+        "rationale": "The owner's decision constrains who configures and who enforces semantic contracts.",
+        "id": "decision-consumer-configurable-semantic-enforcement-constrains-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "constrains",
+        "from": "decision-consumer-configurable-semantic-enforcement",
+        "to": "requirement-relationship-assertion-contract",
+        "rationale": "The contract requirement implements the owner's configurability decision.",
+        "id": "decision-consumer-configurable-semantic-enforcement-constrains-requirement-relationship-assertion-contract"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "constrains",
+        "from": "decision-consumer-configurable-semantic-enforcement",
+        "to": "requirement-semantic-contract-evolution",
+        "rationale": "Contract evolution is governed by the owner's configurability decision.",
+        "id": "decision-consumer-configurable-semantic-enforcement-constrains-requirement-semantic-contract-evolution"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-001",
+        "Question": "What is the smallest expressive declarative semantic contract (typed endpoints, direction, contextual applicability, cardinality, vocabulary and lifecycle where justified), and how are contract revisions evaluated and governed?",
+        "Context": "The owner confirmed consumer-configurable contracts enforced by Tirzah; the representation and its governance are open. Investigate with #86.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "product owner",
+        "Blocks": "requirement-relationship-assertion-contract",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-002",
+        "Question": "What identities and sparse revision representation support coexisting mappings, revisions, contextual assertions and historical retrieval without whole-graph copying, and what is the minimal coherent-read and compare-and-set transition contract?",
+        "Context": "The mapping requirements prescribe no storage architecture or physical copies.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "product owner",
+        "Blocks": "requirement-mapping-identity",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-003",
+        "Question": "Which search primitives and explicit score components enable effective external reasoning, and what bounds and latency/quality acceptance follow from same-corpus comparative evidence?",
+        "Context": "No numeric thresholds are modelled; acceptance awaits measurement.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "requirement-composable-read-primitives",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-004",
+        "Question": "Which existing behaviours should be retained, adapted, retired or created after this model is reviewed, and how is old evidence migrated if required?",
+        "Context": "No migration or destructive retirement is authorised in this modelling stage; the runtime and #82 model are preserved as baseline.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "baseline assessment after owner review",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-005",
+        "Question": "Which interpretation and authority boundaries need cross-product agreement with Abigail and Mahalath before any federation link?",
+        "Context": "No federation identifiers are guessed and no supplier is edited.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "federation links",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-006",
+        "Question": "Who grants and administers access scopes, mutation authority and the right to configure a semantic contract (as distinct from changing or bypassing it), and how is a consumer's identity established?",
+        "Context": "Every Model is system-system between a consumer and the engine; no record or interaction states the source of authority, although many requirements depend on an authorised consumer.",
+        "Raised by": "modelling review",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "product owner",
+        "Blocks": "requirement-mutation-authority, requirement-scope-before-discovery, requirement-relationship-assertion-contract",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-007",
+        "Question": "Who owns the active mapping reference for a context, and through which interface is the scoped selection exercised?",
+        "Context": "The design basis leaves exact active-reference ownership and interface mechanism for review.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "requirement-scoped-map-selection",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Modelling and experiment decisions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-008",
+        "Question": "Should the same-corpus legacy and AI comparison remain in product acceptance, or move to the #86 transition experiment with product acceptance limited to independent consumer operation?",
+        "Context": "outcome-primitive-composition and requirement-independent-consumer-operation include comparative cost and legacy-retrieval measurements that read as an evaluation experiment rather than a product constraint.",
+        "Raised by": "modelling review",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "requirement-independent-consumer-operation, outcome-primitive-composition",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-009",
+        "Question": "Where is the separately governed retention and physical-erasure boundary modelled, given that relationship retirement never erases?",
+        "Context": "requirement-assertion-lifecycle states physical erasure is a separate retention operation; no record models it.",
+        "Raised by": "design basis",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "requirement-assertion-lifecycle",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Conceptual distinctions"
+      }
+    }
+  ],
+  "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
+  "origin": "ai-inferred",
+  "author": "ChatGPT",
+  "state": "proposed",
+  "id": "proposal-7eca459bd88e5bb430904a14"
+}
