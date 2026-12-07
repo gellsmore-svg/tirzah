@@ -390,13 +390,14 @@
         "id": "model-relationship-evolution",
         "type": "Model",
         "name": "Author and inspect semantic assertions",
-        "description": "Consumer proposes a relationship assertion and its context, origin and grounds, reads and evolves it; engine validates declared contract and records change without deciding truth.",
+        "description": "An authorised consumer defines or selects the applicable semantic contract, proposes a relationship assertion with context, origin and grounds, reads and evolves it; the engine enforces the declared contract and records change without deciding cognitive truth.",
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
           "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Interaction models",
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
           ]
         },
         "interaction": [
@@ -437,15 +438,16 @@
         "id": "requirement-relationship-assertion-contract",
         "type": "Requirement",
         "name": "Declared semantic relationship constraints",
-        "description": "Tirzah SHALL enforce an explicitly identified, inspectable semantic contract for relationship assertions, including valid endpoint identity, applicable type, direction and declared contextual or lifecycle constraints, without determining semantic truth.",
+        "description": "Tirzah SHALL enforce an explicitly identified, inspectable, consumer-configurable semantic contract for relationship assertions, including valid endpoint identity, applicable type, direction and declared contextual or lifecycle constraints. Authorised consumers define the applicable semantic constraints; Tirzah enforces them without determining semantic truth or permitting configured constraints to bypass universal integrity, access or authority controls.",
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
           "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
           ],
-          "acceptance": "Given permitted and invalid assertions under an identified contract, accept valid ones and return precise violations for invalid endpoint/type/direction/context combinations. Contract interpretation is identifiable and unsupported rules are explicit.",
+          "acceptance": "Given two authorised consumer-declared semantic contracts over shared evidence, accept or reject the same candidate relationship according to each applicable contract, including endpoint/type/direction/context violations. Inspect applicable contract identity and version; unsupported rules and violations are explicit. A consumer cannot weaken engine integrity or obtain additional access through configuration. No unrestricted executable rule language is assumed.",
           "category": "governance"
         }
       }
@@ -1052,6 +1054,34 @@
         "from": "requirement-bounded-consistent-operations",
         "to": "model-memory-integrity",
         "rationale": "This testable constraint governs the interaction and its intended observable outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-semantic-contract-evolution",
+        "type": "Requirement",
+        "name": "Govern consumer semantic contract evolution",
+        "description": "Tirzah SHALL enable authorised consumers to configure and evolve their applicable semantic contracts with identifiable revisions, preserve the applicable interpretation of earlier assertions and mappings, and expose compatibility consequences before a changed contract is adopted. Contract changes shall not silently alter other contexts or bypass engine integrity, access or authority.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Derived from the owner's explicit consumer-configurability decision; contract lifecycle and minimal representation are proposed constraints for review.",
+          "evidence": [
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+          ],
+          "category": "governance",
+          "acceptance": "Given two consumer contexts with distinct contracts, revise one contract so an existing assertion is no longer permitted. Report the affected assertion or mapping and require an explicit compatible transition or rejection; the other context and earlier inspectable view remain unchanged. Reject an unauthorised contract modification or attempted bypass. Do not prescribe a particular schema language or automatic migration."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-semantic-contract-evolution",
+        "to": "model-relationship-evolution",
+        "rationale": "Constrains the configuration and evolution of the semantic contract governing relationship assertions."
       }
     }
   ]
