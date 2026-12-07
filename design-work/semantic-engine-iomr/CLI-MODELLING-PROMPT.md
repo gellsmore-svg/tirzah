@@ -1,0 +1,11 @@
+# Bootstrap and review the clean-sheet product IOMR
+
+Use gellsmore-svg/SCL development candidate 536abdd2a9bc4e43204615b1c3a22268dada039a, experimental iomr-evolved 2.1.0; not a formal release. Read its API/2.1.0 documentation and intent-modelling skills. Work on this design branch, not #82 or main. Preserve old product model and runtime as baseline.
+
+Read design-basis.md and iomr-proposal-request.json. The request is a candidate semantic API request, not canonical model storage. Bootstrap the minimum valid empty project scaffold, using supported bootstrap or reviewed configuration-only setup (distinct proposed logical model ID tirzah-semantic-engine, model path knowledge, 2.1.0 configuration and actual shipped metamodel, empty node and relationship arrays, required question register). Discover actual CLI/MCP contract, get model revision, replace expected_revision, check evidence anchors and record conventions, submit coherent proposal, preview and correct structural findings via update_proposal. Do not write canonical model records directly or copy #82 meanings. If empty scaffold unsupported, report precise blocker rather than bypass service.
+
+Check get_intent_coverage, traceability, actual validation findings and proposal revision. Report exact proposal ID, model revision, validation status and semantic concerns. Leave proposed for genuine owner review. Do not invent approval, commit product meaning, merge or release.
+
+After owner review of the clean-sheet intent/outcomes/model/requirements, assess baseline implementation and #82 against each requirement. Use actual evidence, classify retain/adapt/retire/create/unknown, identify reusable code and pilot #84 guarantees; distinguish implementation existence from conformance evidence. Then propose the same-corpus comparative primitive composition and mapping transition experiments in design-basis.md and #86. No runtime modification, migration, destruction, automatic issue closure, old product retirement or supplier links authorised by this work. No numerical performance or availability claims before measurement.
+
+Related: #87, #86, #82, #84, gellsmore-svg/Abigail#1. Keep both product models independent; federation only after actual identities, compatible model versions and relevant intents are verified.
