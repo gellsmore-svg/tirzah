@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import socket
 import subprocess
 import sys
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +19,7 @@ from uuid import uuid4
 
 import pytest
 
+from tirzah.experimental import semantic_store
 from tirzah.experimental.semantic_engine import (
     MAX_EDITS,
     MAX_REFERENCES,
@@ -31,7 +34,7 @@ from tirzah.experimental.semantic_engine import (
     Span,
     Unavailable,
 )
-from tirzah.experimental.semantic_store import JsonStore, MongoStore, encode
+from tirzah.experimental.semantic_store import MAX_STATE_BYTES, JsonStore, MongoStore
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 7, 17, tzinfo=timezone.utc)
@@ -286,6 +289,58 @@ def test_denied_and_absent_cognition_and_export(backend, tmp_path):
         assert hidden not in payload
     assert '"sha256"' in payload
 
+    recorded_at = svc.revision(WRITER, WORK)
+    with edit(svc) as tx:
+        tx.grant(AUDITOR, SECRET, set())
+    assert svc.active(AUDITOR, WORK, at_revision=recorded_at) == denied_view
+    assert svc.export_mapping(AUDITOR, r["main"]) == exported
+
+
+def test_large_mapping_can_be_revised_without_bypassing_prior_grounds(backend):
+    factory, _ = backend
+    svc = engine(factory)
+    refs = seed(svc)
+
+    roots = []
+    for start in range(0, MAX_REFERENCES, MAX_EDITS // 4):
+        with edit(svc, WRITER) as tx:
+            for index in range(start, min(start + MAX_EDITS // 4, MAX_REFERENCES)):
+                sources = [
+                    tx.source(f"large-source-{index}-{part}", WORK, f"Evidence {index}, part {part}.")
+                    for part in range(3)
+                ]
+                roots.append(
+                    tx.assertion(
+                        f"large-root-{index}",
+                        WORK,
+                        "supports",
+                        refs["signal"],
+                        refs["recovery"],
+                        (tuple(Span(source, 0, 8) for source in sources),),
+                    )
+                )
+
+    with edit(svc) as tx:
+        # Keep a restricted root at the end, beyond the public read budget.
+        restricted = tx.mapping("large-restricted", WORK, (*roots[:-1], refs["hidden"]))
+        mapping = tx.mapping("large-open", WORK, tuple(roots))
+        tx.select(WORK, mapping)
+    old_revision = svc.revision(WRITER, WORK)
+    old_view = svc.active(READER, WORK)
+    assert old_view["status"] == "partial"
+
+    with pytest.raises(Unavailable):
+        with edit(svc, WRITER) as tx:
+            tx.mapping(restricted.key, WORK, (roots[-1],), prior=restricted)
+    assert svc.revision(WRITER, WORK) == old_revision
+
+    with edit(svc, WRITER) as tx:
+        revised = tx.mapping(mapping.key, WORK, (roots[-1],), prior=mapping)
+        tx.select(WORK, revised)
+    assert revised.revision == mapping.revision + 1
+    assert svc.active(READER, WORK)["assertions"] == [roots[-1].data()]
+    assert svc.active(READER, WORK, at_revision=old_revision) == old_view
+
 
 def test_contract_adoption_and_incomplete_edits_are_refused(backend):
     factory, _ = backend
@@ -424,6 +479,40 @@ def test_readers_keep_coherent_views_across_a_selection_switch(backend, monkeypa
     assert reopened.active(READER, OTHER) == other_view
 
 
+def _spaced_encode(state):
+    """Reproduce the first experiment's encoding for compatibility and benchmark comparisons."""
+    serialized = json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    payload = (serialized + "\n").encode("utf-8")
+    if len(payload) > MAX_STATE_BYTES:
+        raise Bounds("Experiment store exceeds its snapshot limit.")
+    return payload
+
+
+def test_existing_spaced_snapshots_accept_compact_commits(backend, monkeypatch):
+    factory, _ = backend
+    with monkeypatch.context() as old_format:
+        old_format.setattr(semantic_store, "encode", _spaced_encode)
+        original = engine(factory)
+        refs = seed(original)
+        before = original.active(READER, WORK)
+        old_revision = original.revision(WRITER, WORK)
+
+    current = engine(factory)
+    assert current.active(READER, WORK) == before
+    with current.edit(WRITER, old_revision) as tx:
+        mapping = tx.mapping("compact", WORK, (refs["chain"],))
+        tx.select(WORK, mapping)
+    reopened = engine(factory)
+    assert reopened.revision(WRITER, WORK) == old_revision + 1
+    assert reopened.active(READER, WORK, at_revision=old_revision) == before
+    assert reopened.active(READER, WORK)["mapping"] == mapping.data()
+    updated = reopened.store.load()
+    payload = semantic_store.encode(updated)
+    spaced_payload = _spaced_encode(updated)
+    assert json.loads(payload) == json.loads(spaced_payload)
+    assert len(payload) < len(spaced_payload)
+
+
 def test_snapshot_costs_and_capacity(backend):
     factory, config = backend
     writer = engine(factory)
@@ -459,7 +548,7 @@ def test_snapshot_costs_and_capacity(backend):
             read_times.append(read - committed)
             reopen_times.append(finished - read)
 
-        snapshot_bytes = len(encode(writer.store.load()))
+        snapshot_bytes = len(semantic_store.encode(writer.store.load()))
         print(
             f"{backend_name} {source_count} sources, {snapshot_bytes} bytes, median ms: "
             f"select {median(select_times) / 1e6:.2f}, read {median(read_times) / 1e6:.2f}, "
@@ -478,6 +567,120 @@ def test_snapshot_costs_and_capacity(backend):
     assert reopened.active(READER, WORK) == expected
     with pytest.raises(Unavailable):
         reopened.read(READER, Ref("source", "overflow-a", 1))
+
+
+def _assert_history_view(view, generation, evidence):
+    mapping = Ref("mapping", "history-selection", generation).data()
+    derived = Ref("assertion", "history-derived", generation).data()
+    ground = Ref("assertion", "history-ground", generation).data()
+    assert (view["status"], view["mapping"], view["assertions"]) == ("complete", mapping, [derived])
+    records = {tuple(record["ref"]): record for record in view["records"]}
+    assert records[tuple(derived)]["ground_groups"] == [[{"ref": ground}]]
+    assert records[tuple(ground)]["ground_groups"] == [[{"ref": evidence.data(), "span": [0, 8]}]]
+    assert tuple(evidence.data()) in records
+
+
+def _measure_history(service, backend_name, generation, evidence, first_revision, write_times):
+    current_reads, historical_reads = [], []
+    for _ in range(12):
+        started = time.perf_counter_ns()
+        current = service.active(READER, WORK)
+        current_read = time.perf_counter_ns()
+        historical = service.active(READER, WORK, at_revision=first_revision)
+        finished = time.perf_counter_ns()
+        current_reads.append(current_read - started)
+        historical_reads.append(finished - current_read)
+        _assert_history_view(current, generation, evidence[(generation - 1) % len(evidence)])
+        _assert_history_view(historical, 1, evidence[0])
+
+    size = len(semantic_store.encode(service.store.load()))
+    print(
+        f"{backend_name} {generation} history changes, {size} bytes, median ms "
+        f"write {median(write_times) / 1e6:.2f}, current {median(current_reads) / 1e6:.2f}, "
+        f"oldest {median(historical_reads) / 1e6:.2f}"
+    )
+
+
+def test_fixed_corpus_growing_history(backend, monkeypatch):
+    factory, config = backend
+    benchmark = os.environ.get("TIRZAH_HISTORY_BENCHMARK")
+    full_run = benchmark in {"1", "spaced"}
+    if benchmark == "spaced":
+        monkeypatch.setattr(semantic_store, "encode", _spaced_encode)
+    service = engine(factory)
+    refs = seed(service, include_denied=False)
+    evidence = (refs["a"], refs["b"])
+    initial_state = service.store.load()
+    other = service.active(READER, OTHER)
+    seed_revision = service.revision(WRITER, WORK)
+    first_revision = seed_revision + 1
+    backend_name = "json" if "path" in config else "mongo"
+    checkpoints = (16, 128, 512, 943, 1024) if full_run else (16,)
+    write_times = deque(maxlen=12)
+    accepted = 0
+    rejected = None
+
+    for generation in range(1, 4097 if full_run else 17):
+        source = evidence[(generation - 1) % len(evidence)]
+        prior = generation - 1
+        started = time.perf_counter_ns()
+        try:
+            with edit(service, WRITER) as tx:
+                ground = tx.assertion(
+                    "history-ground",
+                    WORK,
+                    "supports",
+                    refs["signal"],
+                    refs["recovery"],
+                    ((Span(source, 0, 8),),),
+                    prior=Ref("assertion", "history-ground", prior) if prior else None,
+                    portable=True,
+                )
+                derived = tx.assertion(
+                    "history-derived",
+                    WORK,
+                    "qualifies",
+                    refs["alternate"],
+                    refs["recovery"],
+                    ((ground,),),
+                    prior=Ref("assertion", "history-derived", prior) if prior else None,
+                    portable=True,
+                )
+                mapping = tx.mapping(
+                    "history-selection",
+                    WORK,
+                    (derived,),
+                    prior=Ref("mapping", "history-selection", prior) if prior else None,
+                    portable=True,
+                )
+                tx.select(WORK, mapping)
+        except Bounds as exc:
+            if not full_run or "snapshot limit" not in str(exc):
+                raise
+            rejected = generation
+            break
+        write_times.append(time.perf_counter_ns() - started)
+        accepted = generation
+        if accepted in checkpoints:
+            _measure_history(service, backend_name, accepted, evidence, first_revision, write_times)
+
+    reopened = engine(factory)
+    assert reopened.revision(WRITER, WORK) == seed_revision + accepted
+    assert reopened.store.load()["entries"]["source"] == initial_state["entries"]["source"]
+    assert reopened.active(READER, OTHER) == other
+    historical_generations = (1, accepted // 2, accepted) if full_run else range(1, accepted + 1)
+    for generation in historical_generations:
+        revision = seed_revision + generation
+        view = reopened.active(READER, WORK, at_revision=revision)
+        _assert_history_view(view, generation, evidence[(generation - 1) % len(evidence)])
+
+    if full_run:
+        assert rejected == accepted + 1
+        with pytest.raises(Unavailable):
+            reopened.read_mapping(READER, Ref("mapping", "history-selection", rejected))
+        if accepted not in checkpoints:
+            _measure_history(reopened, backend_name, accepted, evidence, first_revision, write_times)
+        print(f"{backend_name} rejected change {rejected} at the 1 MiB snapshot limit")
 
 
 def _process(config, instructions):

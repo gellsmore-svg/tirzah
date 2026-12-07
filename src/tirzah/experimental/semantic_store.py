@@ -33,7 +33,8 @@ def empty_state() -> dict:
 
 
 def encode(state: dict) -> bytes:
-    payload = (json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    serialized = json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    payload = (serialized + "\n").encode("utf-8")
     if len(payload) > MAX_STATE_BYTES:
         raise Bounds("Experiment store exceeds its snapshot limit.")
     return payload

@@ -38,7 +38,7 @@ python -m pytest -q -s tests/test_semantic_engine_experiment.py -k snapshot_cost
 The offline run uses the JSON file alone and checks reopen in a fresh
 process. For the MongoDB cases, the fixture starts a separate `mongod`
 with a temporary database directory and a loopback port. A clean parity
-run includes eight real MongoDB cases. The test reports a skip if the binary
+run includes eleven real MongoDB cases. The test reports a skip if the binary
 is absent. The fixture source lists the expected results independently.
 [Deterministic fixture](../../tests/test_semantic_engine_experiment.py)
 
@@ -55,14 +55,17 @@ case took 0.04 s.
 | MongoDB reopen and process interruption | Earlier state survived a process exit before compare-and-set. A fresh client process read the same selection and revision. |
 | Competing writers | One of two concurrent writers committed from the same revision on each backend. The other received a conflict. |
 | Concurrent readers | On each backend, readers of the current and historical mappings loaded their snapshots before a writer published a new selection and evidence revision. Both completed with their original views. A fresh reader saw the new selection, and the other context kept its view. |
-| Snapshot capacity | At 983,856 bytes, both backends rejected a transaction that would exceed 1 MiB. A fresh adapter read the previous store revision and selection. |
+| Snapshot capacity | Both backends rejected a transaction that would exceed 1 MiB. A fresh adapter read the previous store revision and selection. |
 | Contract and scope enforcement | Incompatible adoption, a contract write without a configuration grant, invalid spans and ungrounded assertions were refused. Denied-ground and absent-ground stores produced the same visible views. |
-| Portable selection | An auditor who could read restricted evidence still received the same portable result as the absent-input control. Export excluded the restricted reference chain. |
-| Repository regression | The non-Mongo suite passed 1,075 tests. The 13 MongoDB-marked tests passed against temporary services, including five legacy repository cases. Ruff passed across source and tests. |
+| Portable selection | An auditor who could read restricted evidence still received the same portable result as the absent-input control. Export excluded the restricted reference chain. After revocation, a historical read also matched the absent-input control. |
+| Large mapping revisions | Revising a valid mapping whose roots together exceeded the read closure limit failed on both adapters. The engine now checks each old root separately, as it does during selection. Revising a mapping with a denied old ground still fails, and the complete old identity and bounded read remain available in history. |
+| Encoding compatibility | Both adapters reopened and committed to a snapshot written with the original spaced JSON encoding. The prior mapping and its exact grounds remained available by their recorded revision. |
+| Repository regression | The non-Mongo suite passed 1,078 tests. The 16 MongoDB-marked tests passed against temporary services, including five legacy repository cases. Ruff passed across source and tests. |
 
 ## Snapshot cost measurements
 
-Each backend ran twelve selection switches at each corpus size. Each added
+The initial fixture ran twelve selection switches at each corpus size on
+each backend, using the original spaced JSON encoding. Each added
 source held 4 KiB of ASCII text. A switch includes reading the store
 revision, editing and committing. The read resolves the active selection
 and its references. Reopen creates a fresh engine and adapter in the same
@@ -84,6 +87,63 @@ The first repository-wide run applied Mongo environment overrides to the
 configuration tests and failed two database-default assertions. Separate
 runs passed with the overrides scoped to the MongoDB-marked suite.
 
+## Fixed-corpus history benchmark
+
+[Issue #90](https://github.com/gellsmore-svg/tirzah/issues/90) extends the
+fixture by growing history while holding evidence, entity identities,
+contracts and the size of each selected graph fixed. Run to capacity with
+both adapters from the repository root. The second command reproduces the
+original spaced JSON encoding with the same workload and bounds.
+
+```sh
+TIRZAH_HISTORY_BENCHMARK=1 python -m pytest -q -s tests/test_semantic_engine_experiment.py -k fixed_corpus_growing_history
+TIRZAH_HISTORY_BENCHMARK=spaced python -m pytest -q -s tests/test_semantic_engine_experiment.py -k fixed_corpus_growing_history
+```
+
+Each committed change writes an assertion grounded in one of two existing
+source spans, a derived assertion referring to that exact revision, a new
+revision of the same mapping and a scoped selection of it. The short
+regression run checks sixteen changes and reads every recorded selection
+through a fresh adapter. The full run samples the oldest, middle and last
+accepted selections after capacity rejection and confirms that the failed
+selection and store revision were never published. The evidence corpus and
+an independent scope are checked after both runs.
+
+Write times include the revision lookup, validation and durable commit. Each
+row reports the median of the last twelve accepted writes and twelve reads
+each of the current and oldest benchmark selections. Both views resolve the
+full chain to its pinned source span. Sizes count the same encoded payload
+for both adapters. Measurements use warm, local adapters on a POSIX
+filesystem and a standalone MongoDB instance. The compact encoding keeps
+the existing document structure, format identifier and compare-and-set
+protocol. Opening an old snapshot reads it as saved. The next successful
+commit writes the same data and any new revisions with compact separators.
+
+| Encoding | Accepted changes | Payload bytes | JSON write | JSON current | JSON oldest | MongoDB write | MongoDB current | MongoDB oldest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Spaced | 16 | 21,365 | 4.29 | 0.25 | 0.25 | 3.81 | 1.02 | 1.12 |
+| Spaced | 128 | 144,882 | 9.80 | 1.25 | 1.29 | 12.32 | 3.66 | 3.77 |
+| Spaced | 512 | 570,354 | 40.29 | 5.15 | 6.07 | 45.17 | 21.39 | 22.58 |
+| Spaced | 943 | 1,047,902 | 83.11 | 16.32 | 18.05 | 101.59 | 36.99 | 38.61 |
+| Compact | 16 | 19,560 | 4.42 | 0.22 | 0.22 | 5.25 | 1.26 | 1.27 |
+| Compact | 128 | 132,661 | 9.50 | 1.21 | 1.21 | 18.38 | 4.69 | 4.75 |
+| Compact | 512 | 522,421 | 39.54 | 6.18 | 5.37 | 43.53 | 12.95 | 13.01 |
+| Compact | 943 | 959,886 | 83.80 | 19.17 | 19.40 | 80.72 | 26.37 | 26.20 |
+| Compact | 1,024 | 1,042,278 | 89.50 | 27.41 | 26.27 | 89.45 | 31.62 | 32.88 |
+| Compact | 1,030 | 1,048,410 | 116.59 | 30.05 | 30.98 | 91.79 | 31.18 | 30.97 |
+
+Latencies are in milliseconds. Both adapters rejected change 944 with
+spaced encoding and change 1,031 with compact encoding. Compaction saved
+88,016 bytes (8.4%) at 943 changes and retained 87 more changes (9.2%) under
+the same cap. The oldest, middle and latest accepted selections still
+resolved to their recorded mappings and exact grounds after reopening.
+
+Read and commit costs still grew with the snapshot despite a fixed selected
+graph. The timing runs show a capacity gain from compaction, with mixed
+latency changes at matching history sizes. The next measurement can isolate
+snapshot load and decode, history lookup, and commit costs before choosing
+whether to change the storage layout.
+
 ## Bounds and remaining experiments
 
 The fixture limits snapshots to 1 MiB, source revisions to 64 KiB, writes
@@ -103,8 +163,3 @@ identities. The fixture tests grant enforcement within that trust boundary.
 The model proposal remains pending exact revision review. The current SCL
 pin reproduced the record-basis discrepancy in preview, which remains a
 canonical-integration dependency. [SCL review](BUILD-PROPOSAL-REVIEW.md)
-
-The measured cost rose with snapshot size while the selected graph stayed
-small. The 1 MiB bound still applies to this experiment. Before changing the
-layout, measure how longer selection history affects reads and commits with a
-fixed source corpus.

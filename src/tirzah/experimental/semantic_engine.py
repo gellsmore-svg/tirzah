@@ -197,8 +197,9 @@ class Transaction(_Snapshot):
         versions = self.state["entries"].get(kind, {}).get(key, ())
         if versions:
             current = Ref(kind, key, len(versions))
-            found = self.closure(current)[current]
-            if found["scope"] != scope:
+            if kind == "mapping":
+                self._check_mapping_for_write(scope, current)
+            elif self.closure(current)[current]["scope"] != scope:
                 raise Unavailable("Requested material is unavailable.")
             if current != prior:
                 raise Conflict("The expected item revision does not match the current revision.")
@@ -363,13 +364,17 @@ class Transaction(_Snapshot):
             "mapping", key, scope, {"assertions": [ref.data() for ref in assertions]}, prior=prior, portable=portable
         )
 
-    def select(self, scope: str, ref: Ref) -> None:
-        self.demand(scope, "write")
+    def _check_mapping_for_write(self, scope: str, ref: Ref) -> None:
         header = self.mapping_header(ref)
         if header["scope"] != scope:
             raise Unavailable("Requested material is unavailable.")
+        # Apply the closure limit to each root, as when creating a mapping.
         for item in header["assertions"]:
             self.closure(Ref(*item))
+
+    def select(self, scope: str, ref: Ref) -> None:
+        self.demand(scope, "write")
+        self._check_mapping_for_write(scope, ref)
         self._edited()
         self.state["selections"].setdefault(scope, []).append(
             {
