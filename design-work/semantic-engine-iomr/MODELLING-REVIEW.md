@@ -144,5 +144,7 @@ product readiness while High questions remain open.
    each requirement (retain/adapt/retire/create/unknown, conformance
    evidence apart from existence), and design the #86 same-corpus
    experiments, as in `CLI-MODELLING-PROMPT.md`.
-4. Raise SCL findings 1–4 as SCL issues (finding 2 blocks clean whole-model
-   validation here).
+4. The SCL findings are raised as gellsmore-svg/SCL#75 (bootstrap), #76
+   (question register scope; it blocks clean whole-model validation here),
+   #77 (coverage on a proposal), #78 (readiness blockers) and #79
+   (generated document locations).
