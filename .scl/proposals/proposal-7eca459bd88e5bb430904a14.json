@@ -1020,16 +1020,17 @@
         "id": "requirement-scope-before-discovery",
         "type": "Requirement",
         "name": "Access before discovery and ranking",
-        "description": "Tirzah SHALL enforce effective access on evidence, relationship grounds and derived views before ranking, traversal, enumeration or disclosure, including historical and candidate views and diagnostics. The same check applies to a ground of a ground.",
+        "description": "Tirzah SHALL enforce effective access on evidence, relationship grounds and derived views before ranking, traversal, enumeration or disclosure, including historical and candidate views and diagnostics. The same check applies to a ground of a ground. Apply the same access checks to material derived from those relationships or grounds when selecting content for Git.",
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
-          "inference": "The transitive-ground sentence is carried from review 7488603399. It was not one of the seven named owner acceptances, so this requirement stays inferred.",
+          "inference": "The transitive-ground sentence is carried from review 7488603399. It was not one of the seven named owner acceptances, so this requirement stays inferred. Exact denial and parity controls are derived from the owner's confirmed transitive access direction.",
           "evidence": [
             "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
-            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Transitive access"
+            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Transitive access",
+            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
           ],
-          "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates.",
+          "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates. Compare a denied ground of a ground with an absent-ground control. An allowed endpoint or alternative ground does not make a restricted derivation eligible for discovery or portable selection.",
           "category": "governance"
         }
       }
@@ -1312,16 +1313,16 @@
       "op": "add_question",
       "question": {
         "ID": "OQ-009",
-        "Question": "Where is the separately governed retention and physical-erasure boundary modelled, given that relationship retirement never erases?",
+        "Question": "How does the first fixture handle retirement and physical erasure?",
         "Context": "requirement-assertion-lifecycle states physical erasure is a separate retention operation; no record models it.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
-        "Status": "open",
+        "Status": "resolved",
         "Risk Level": "Medium",
         "Owner": "product owner",
         "Blocks": "requirement-assertion-lifecycle",
-        "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Conceptual distinctions"
+        "Resolution": "Graham accepted on 7 December 2026. Record retirement and preserve earlier revisions. First-slice writes do not purge history. Retention and physical erasure belong to separate governance.",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
       }
     },
     {
@@ -1439,11 +1440,12 @@
         "metadata": {
           "basis": "derived",
           "category": "governance",
-          "acceptance": "Two maps select the same assertion revision. A later grounds change creates a new assertion revision. The unchanged map still resolves the earlier revision, its grounds and its contract revision. The other map may select the later revision. The evidence revision is unchanged.",
+          "acceptance": "Two maps select the same assertion revision. A later grounds change creates a new assertion revision. The unchanged map still resolves the earlier revision, its grounds and its contract revision. The other map may select the later revision. The evidence revision is unchanged. Include a chained assertion ground whose later revision changes. Resolve the original chained revision and its recorded contract and grounds after restart.",
           "inference": "Direct restatement of the owner acceptance that a mapping resolves the chronological assertion revision, including its grounds and contract context, rather than a mutable identity that follows later edits.",
           "evidence": [
             "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Mapping by reference",
-            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Chronological assertion revisions"
+            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Chronological assertion revisions",
+            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
           ]
         }
       }
@@ -1818,13 +1820,14 @@
         "id": "decision-accepted-tranche-2-discipline",
         "type": "Decision",
         "name": "Accepted primitive and persistence discipline",
-        "description": "The owner accepts immutable contract revisions with an explicit compatibility judgement, mapping by reference to the chronological assertion revision, a service-managed active selection that the consumer chooses, a simple explicit local authority for the first slice, performance budgets grounded in measurement, legacy comparison as transition evidence only, and joint premises and alternative grounds that keep their meaning without engine reasoning. Tirzah must also provide a portable JSON-backed persistence mode beside MongoDB, operable with no live listener and no database server, with selected material capable of Git storage. That mode is a functional backend. Git is not required. Identity, access and history are the same in both modes.",
+        "description": "The owner accepts immutable contract revisions with an explicit compatibility judgement, mapping by reference to the chronological assertion revision, a service-managed active selection that the consumer chooses, a simple explicit local authority for the first slice, performance budgets grounded in measurement, legacy comparison as transition evidence only, and joint premises and alternative grounds that keep their meaning without engine reasoning. Tirzah must also provide a portable JSON-backed persistence mode beside MongoDB, operable with no live listener and no database server, with selected material capable of Git storage. That mode is a functional backend. Git is not required. Identity, access and history are the same in both modes. The owner also confirms that effective access extends through semantic relationships and all chained grounds, including material selected for Git. Physical erasure is separately governed. Safe experimental bounds and the bounded backend comparison precede numeric commitments and production storage decisions.",
         "status": "proposed",
         "metadata": {
           "basis": "stated",
           "inference": "Stated from owner comment 7488789774 on issue #89. The seven acceptances and the portable JSON requirement are the owner's words. Mechanism and file layout are not part of this decision.",
           "evidence": [
-            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Owner acceptance"
+            "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Owner acceptance",
+            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
           ]
         }
       }
@@ -1871,32 +1874,32 @@
       "op": "add_question",
       "question": {
         "ID": "OQ-011",
-        "Question": "Which measured bound, if any, is sufficient for the first fixture once a run exists?",
+        "Question": "What bounds are required before the first measured fixture run?",
         "Context": "OQ-003 is resolved: no numeric budget is acceptance until measured. This question keeps that missing measurement.",
         "Raised by": "owner decision",
         "Date raised": "2026-12-07",
-        "Status": "open",
+        "Status": "resolved",
         "Risk Level": "Medium",
         "Owner": "product owner",
         "Blocks": "requirement-bounded-consistent-operations",
-        "Resolution": "unresolved",
-        "Evidence": "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Measured budgets"
+        "Resolution": "Graham accepted on 7 December 2026. Declare safe limits for requests, reads and mutations in the experiment. Measure under those limits before making numeric performance commitments.",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
       }
     },
     {
       "op": "add_question",
       "question": {
         "ID": "OQ-012",
-        "Question": "What file layout and storage granularity should the portable JSON mode use once a feasibility fixture has compared it with MongoDB?",
+        "Question": "Does the first slice require a chosen portable storage layout before implementation?",
         "Context": "The owner forbade choosing a layout before feasibility evidence. Atomic writes, stale-revision refusal and evidence separation are inferred and do not settle the layout.",
         "Raised by": "owner decision",
         "Date raised": "2026-12-07",
-        "Status": "open",
+        "Status": "resolved",
         "Risk Level": "Medium",
         "Owner": "product owner",
         "Blocks": "requirement-portable-persistence-behaviour",
-        "Resolution": "unresolved",
-        "Evidence": "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Persistence behaviour"
+        "Resolution": "Graham accepted on 7 December 2026. Use functional offline JSON and MongoDB with the same semantic contract. Compare the minimal file layout, atomicity, reopen and parity as engineering evidence.",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
       }
     },
     {
@@ -2043,6 +2046,62 @@
         "to": "model-primitive-composition",
         "rationale": "The parity fixture runs the same composed cases in both modes.",
         "id": "requirement-portable-persistence-behaviour-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-build-owner-2026-12-07",
+        "path": "BUILD-NEXT.md",
+        "ref": "1e3501a511870acee819464e28b237b26319f1e2"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-014",
+        "Question": "What separately governed policy determines retention or physical erasure?",
+        "Context": "The first fixture retains history. Decisions about legal or operational retention and authorised physical erasure remain outside the experiment.",
+        "Raised by": "Codex build review",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-015",
+        "Question": "What measured resource and performance budgets should later Tirzah realisations meet?",
+        "Context": "The first fixture uses explicit safe operational limits. Use measured representative workloads before making production commitments.",
+        "Raised by": "Codex build review",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-016",
+        "Question": "What file layout, granularity and recovery guarantees should portable persistence use beyond the bounded fixture?",
+        "Context": "Compare the same semantics across backends. Use the resulting engineering evidence to revisit scale, platform and durability choices.",
+        "Raised by": "Codex build review",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
       }
     }
   ],
