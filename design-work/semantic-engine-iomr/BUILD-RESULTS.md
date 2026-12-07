@@ -32,30 +32,57 @@ From the repository root with Tirzah's development dependencies installed:
 python -m pytest -q tests/test_semantic_engine_experiment.py -m 'not real_mongo'
 python -m pytest -q tests/test_semantic_engine_experiment.py -m real_mongo
 python -m pytest -q tests/test_semantic_engine_experiment.py --durations=6
+python -m pytest -q -s tests/test_semantic_engine_experiment.py -k snapshot_costs_and_capacity
 ```
 
 The offline run uses the JSON file alone and checks reopen in a fresh
 process. For the MongoDB cases, the fixture starts a separate `mongod`
 with a temporary database directory and a loopback port. A clean parity
-run includes six real MongoDB cases. The test reports a skip if the binary
+run includes eight real MongoDB cases. The test reports a skip if the binary
 is absent. The fixture source lists the expected results independently.
 [Deterministic fixture](../../tests/test_semantic_engine_experiment.py)
 
 ## Observed results
 
-Python 3.12.3 and MongoDB 8.0.28 ran all 11 experiment tests in 2.06 s.
-The restart and interrupted-write controls took 0.14 s on JSON and 0.79 s
-on MongoDB, with fresh Python subprocesses included. The direct parity
-case took 0.04 s. These are fixture timings on this machine.
+The fixture was run with Python 3.12.3 and MongoDB 8.0.28. In the initial
+run, the restart and interrupted-write controls took 0.14 s on JSON and
+0.79 s on MongoDB, including fresh Python subprocesses. The direct parity
+case took 0.04 s.
 
 | Check | Result |
 | --- | --- |
 | Offline reopen and process interruption | Earlier state survived a process exit after temporary JSON was flushed and before replacement. A fresh process read the previous revision and a subsequent transaction succeeded. |
 | MongoDB reopen and process interruption | Earlier state survived a process exit before compare-and-set. A fresh client process read the same selection and revision. |
 | Competing writers | One of two concurrent writers committed from the same revision on each backend. The other received a conflict. |
+| Concurrent readers | On each backend, readers of the current and historical mappings loaded their snapshots before a writer published a new selection and evidence revision. Both completed with their original views. A fresh reader saw the new selection, and the other context kept its view. |
+| Snapshot capacity | At 983,856 bytes, both backends rejected a transaction that would exceed 1 MiB. A fresh adapter read the previous store revision and selection. |
 | Contract and scope enforcement | Incompatible adoption, a contract write without a configuration grant, invalid spans and ungrounded assertions were refused. Denied-ground and absent-ground stores produced the same visible views. |
 | Portable selection | An auditor who could read restricted evidence still received the same portable result as the absent-input control. Export excluded the restricted reference chain. |
-| Repository regression | The default non-Mongo suite passed 1,073 tests. The 11 marked MongoDB tests also passed against temporary services, including five existing repository cases. Ruff passed across source and tests. |
+| Repository regression | The non-Mongo suite passed 1,075 tests. The 13 MongoDB-marked tests passed against temporary services, including five legacy repository cases. Ruff passed across source and tests. |
+
+## Snapshot cost measurements
+
+Each backend ran twelve selection switches at each corpus size. Each added
+source held 4 KiB of ASCII text. A switch includes reading the store
+revision, editing and committing. The read resolves the active selection
+and its references. Reopen creates a fresh engine and adapter in the same
+process before resolving the active selection, with the MongoDB client
+reused. Both backends kept the same mapping sizes across all three
+corpora. Values are local medians in milliseconds. Snapshot bytes count the
+encoded JSON payload used by both adapters.
+
+| Backend | Added sources | Snapshot bytes | Select and commit | Active read | Reopen and read |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON | 16 | 74,880 | 4.79 | 0.34 | 0.36 |
+| JSON | 128 | 564,156 | 9.60 | 1.44 | 1.16 |
+| JSON | 224 | 983,856 | 12.23 | 2.11 | 1.55 |
+| MongoDB | 16 | 74,880 | 5.54 | 1.72 | 2.52 |
+| MongoDB | 128 | 564,156 | 21.52 | 6.41 | 7.69 |
+| MongoDB | 224 | 983,856 | 34.40 | 10.38 | 11.81 |
+
+The first repository-wide run applied Mongo environment overrides to the
+configuration tests and failed two database-default assertions. Separate
+runs passed with the overrides scoped to the MongoDB-marked suite.
 
 ## Bounds and remaining experiments
 
@@ -77,7 +104,7 @@ The model proposal remains pending exact revision review. The current SCL
 pin reproduced the record-basis discrepancy in preview, which remains a
 canonical-integration dependency. [SCL review](BUILD-PROPOSAL-REVIEW.md)
 
-The next experiment can hold separate readers on current and recorded
-mappings while a writer changes the scoped selection. Measure commit,
-read and reopen costs over a larger synthetic corpus in each backend
-before choosing a finer persistence layout.
+The measured cost rose with snapshot size while the selected graph stayed
+small. The 1 MiB bound still applies to this experiment. Before changing the
+layout, measure how longer selection history affects reads and commits with a
+fixed source corpus.

@@ -11,7 +11,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import Barrier
+from statistics import median
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
@@ -19,6 +20,7 @@ import pytest
 from tirzah.experimental.semantic_engine import (
     MAX_EDITS,
     MAX_REFERENCES,
+    MAX_TEXT_BYTES,
     Bounds,
     Conflict,
     ContractViolation,
@@ -29,7 +31,7 @@ from tirzah.experimental.semantic_engine import (
     Span,
     Unavailable,
 )
-from tirzah.experimental.semantic_store import JsonStore, MongoStore
+from tirzah.experimental.semantic_store import JsonStore, MongoStore, encode
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 7, 17, tzinfo=timezone.utc)
@@ -353,6 +355,129 @@ def test_independent_writers_cannot_overwrite_each_other(backend):
         with svc.edit(WRITER, stale) as tx:
             tx.select(WORK, winner)
     assert svc.active(READER, WORK)["mapping"] == r["main"].data()
+
+
+def test_readers_keep_coherent_views_across_a_selection_switch(backend, monkeypatch):
+    factory, _ = backend
+    writer = engine(factory)
+    refs = seed(writer)
+    historic_revision = writer.revision(WRITER, WORK)
+    historic_view = writer.active(READER, WORK)
+    other_view = writer.active(READER, OTHER)
+    with edit(writer, WRITER) as tx:
+        current = tx.mapping("current", WORK, (refs["alternate"],))
+        tx.select(WORK, current)
+    current_revision = writer.revision(WRITER, WORK)
+    current_view = writer.active(READER, WORK)
+
+    snapshots_loaded = Barrier(3)
+    resume_readers = Event()
+
+    def paused_reader():
+        reader = engine(factory)
+        load = reader.store.load
+
+        def pause_after_load():
+            snapshot = load()
+            snapshots_loaded.wait(timeout=10)
+            assert resume_readers.wait(timeout=10)
+            return snapshot
+
+        monkeypatch.setattr(reader.store, "load", pause_after_load)
+        return reader
+
+    current_reader = paused_reader()
+    historic_reader = paused_reader()
+    with ThreadPoolExecutor(2) as pool:
+        active = pool.submit(current_reader.active, READER, WORK)
+        recorded = pool.submit(historic_reader.active, READER, WORK, at_revision=historic_revision)
+        try:
+            snapshots_loaded.wait(timeout=10)
+            with writer.edit(WRITER, current_revision) as tx:
+                source = tx.source("source-a", WORK, "An alert was independently verified.", prior=refs["a"])
+                assertion = tx.assertion(
+                    "joint",
+                    WORK,
+                    "supports",
+                    refs["signal"],
+                    refs["recovery"],
+                    ((Span(source, 0, 12),),),
+                    prior=refs["joint"],
+                )
+                next_mapping = tx.mapping("next", WORK, (assertion,))
+                tx.select(WORK, next_mapping)
+        finally:
+            resume_readers.set()
+
+        assert active.result(timeout=10) == current_view
+        assert recorded.result(timeout=10) == historic_view
+
+    reopened = engine(factory)
+    next_view = reopened.active(READER, WORK)
+    assert next_view["mapping"] == next_mapping.data()
+    assert next_view["assertions"] == [assertion.data()]
+    records = {tuple(entry["ref"]): entry for entry in next_view["records"]}
+    assert records[tuple(source.data())]["text"] == "An alert was independently verified."
+    assert tuple(refs["a"].data()) not in records
+    assert reopened.active(READER, WORK, at_revision=historic_revision) == historic_view
+    assert reopened.active(READER, WORK, at_revision=current_revision) == current_view
+    assert reopened.active(READER, OTHER) == other_view
+
+
+def test_snapshot_costs_and_capacity(backend):
+    factory, config = backend
+    writer = engine(factory)
+    refs = seed(writer, include_denied=False)
+    with edit(writer, WRITER) as tx:
+        alternate = tx.mapping("only-joint", WORK, (refs["joint"],))
+    mappings = (refs["main"], alternate)
+    views = [writer.read_mapping(READER, mapping) for mapping in mappings]
+    backend_name = "json" if "path" in config else "mongo"
+
+    source_count = 0
+    for target in (16, 128, 224):
+        while source_count < target:
+            batch_end = min(target, source_count + MAX_EDITS)
+            with edit(writer, WRITER) as tx:
+                for index in range(source_count, batch_end):
+                    tx.source(f"synthetic-{index}", WORK, "x" * 4096)
+            source_count = batch_end
+
+        select_times, read_times, reopen_times = [], [], []
+        for sample in range(12):
+            selected = sample % len(mappings)
+            started = time.perf_counter_ns()
+            with edit(writer, WRITER) as tx:
+                tx.select(WORK, mappings[selected])
+            committed = time.perf_counter_ns()
+            active = writer.active(READER, WORK)
+            read = time.perf_counter_ns()
+            reopened = engine(factory).active(READER, WORK)
+            finished = time.perf_counter_ns()
+            assert active == reopened == views[selected]
+            select_times.append(committed - started)
+            read_times.append(read - committed)
+            reopen_times.append(finished - read)
+
+        snapshot_bytes = len(encode(writer.store.load()))
+        print(
+            f"{backend_name} {source_count} sources, {snapshot_bytes} bytes, median ms: "
+            f"select {median(select_times) / 1e6:.2f}, read {median(read_times) / 1e6:.2f}, "
+            f"reopen and read {median(reopen_times) / 1e6:.2f}"
+        )
+
+    revision = writer.revision(WRITER, WORK)
+    expected = writer.active(READER, WORK)
+    with pytest.raises(Bounds, match="snapshot limit"):
+        with writer.edit(WRITER, revision) as tx:
+            tx.source("overflow-a", WORK, "x" * MAX_TEXT_BYTES)
+            tx.source("overflow-b", WORK, "y" * MAX_TEXT_BYTES)
+            tx.select(WORK, refs["main"])
+    reopened = engine(factory)
+    assert reopened.revision(WRITER, WORK) == revision
+    assert reopened.active(READER, WORK) == expected
+    with pytest.raises(Unavailable):
+        reopened.read(READER, Ref("source", "overflow-a", 1))
 
 
 def _process(config, instructions):
