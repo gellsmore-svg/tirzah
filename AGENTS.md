@@ -1,3 +1,7 @@
+## Current task routing — 7 December 2026
+
+This is a legacy development branch. For the current owner-authorised common semantic engine work, fetch and base new work on `origin/design/semantic-engine-iomr` (PR #88), then read its `AGENTS.md`, `BUILD-NEXT.md` and [active issue #90](https://github.com/gellsmore-svg/tirzah/issues/90). The first isolated implementation already exists; the next task is reproducible growing-history benchmarks and evidence-driven verification/improvement. Do not repeat the older handoff below or stop at model approval. Preserve local edits and existing work; do not reset or force-push. The architectural safeguards below remain applicable.
+
 # Tirzah development
 
 For IOMR/SCL authoring, review, release preparation or implementing work based on
