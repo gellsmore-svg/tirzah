@@ -769,11 +769,12 @@
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
-          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review. Tranche 2 removes the matched legacy and external-model comparison from this measure. That comparison remains transition evidence under OQ-008, and the owner has not accepted the move.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Acceptance split"
           ],
-          "measure": "A deterministic client and AI client can retrieve exact evidence and follow relevant relationships with bounded operations; same-corpus comparison records evidence coverage, misses, latency, calls and token cost.",
+          "measure": "A deterministic consumer completes the authorised fixture reads, traversals and mutations inside declared bounds and receives an explicit complete, partial, denied or unavailable result for each operation.",
           "measurement": "judgement",
           "evaluation": "human-judgement",
           "businessConsequence": "Provide useful and predictable semantically disciplined memory operations to independent consumers."
@@ -846,15 +847,16 @@
         "id": "requirement-composable-read-primitives",
         "type": "Requirement",
         "name": "Bounded composable reads",
-        "description": "Tirzah SHALL expose efficient bounded composable operations for locating evidence, explicit filters, search candidates, adjacency and relationship traversal, pagination and batch reads, with inspectable score components where ranking is requested.",
+        "description": "Tirzah SHALL expose efficient bounded composable operations for locating evidence, explicit filters, search candidates, adjacency and relationship traversal, pagination and batch reads, with inspectable score components where ranking is requested. Lexical and vector scores, where offered, are returned as separate components. The engine does not select a winning interpretation.",
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
-          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review. Tranche 2 adds the candidate that score components stay separate and that the engine does not choose a winning interpretation. Numeric bounds remain OQ-003.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Separate scores"
           ],
-          "acceptance": "Compose a multi-step query over fixture with no engine-owned LLM planner; retrieve exact evidence and scoped graph neighbours, paginate without silent omission, and inspect score provenance or unsupported/degraded search diagnostics. Measure coverage, calls, latency and resource use.",
+          "acceptance": "Compose a multi-step query over fixture with no engine-owned LLM planner; retrieve exact evidence and scoped graph neighbours, paginate without silent omission, and inspect score provenance or unsupported/degraded search diagnostics. Measure coverage, calls, latency and resource use. An ordering, when requested, still exposes the component scores and does not include denied items.",
           "category": "governance"
         }
       }
@@ -908,11 +910,12 @@
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
-          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
+          "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review. Tranche 2 stages the OQ-008 recommendation: product acceptance is independent bounded operation, and the matched comparison is transition evidence. The owner has not accepted that recommendation.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Acceptance split"
           ],
-          "acceptance": "A deterministic local client and a consuming AI using the same published primitive contracts perform the fixture without invoking an engine reasoning agent. Compare legacy retrieval under matched conditions; convenience orchestration may remain optional.",
+          "acceptance": "A deterministic local client performs the fixture through the published primitive contract without invoking an engine reasoning agent. Convenience orchestration may remain available and is not required. A matched comparison with legacy retrieval or an external model may be recorded as transition evidence and is not required for acceptance.",
           "category": "governance"
         }
       }
@@ -1101,16 +1104,17 @@
         "id": "requirement-semantic-contract-evolution",
         "type": "Requirement",
         "name": "Govern consumer semantic contract evolution",
-        "description": "Tirzah SHALL enable authorised consumers to configure and evolve their applicable semantic contracts with identifiable revisions, preserve the applicable interpretation of earlier assertions and mappings, and expose compatibility consequences before a changed contract is adopted. Contract changes shall not silently alter other contexts or bypass engine integrity, access or authority.",
+        "description": "Tirzah SHALL enable authorised consumers to configure and evolve their applicable semantic contracts with identifiable revisions, preserve the applicable interpretation of earlier assertions and mappings, and expose compatibility consequences before a changed contract is adopted. Contract changes shall not silently alter other contexts or bypass engine integrity, access or authority. Each contract revision has its own immutable identity. An assertion records the contract revision it was checked against. Adopting a later revision records an explicit judgement of compatible, incompatible or unchecked. The engine does not infer that judgement.",
         "status": "proposed",
         "metadata": {
           "basis": "inferred",
-          "inference": "Derived from the owner-stated decision decision-consumer-configurable-semantic-enforcement; the endpoint, direction, context, lifecycle and revision details are inferred and remain for owner review.",
+          "inference": "Derived from the owner-stated decision decision-consumer-configurable-semantic-enforcement; the endpoint, direction, context, lifecycle and revision details are inferred and remain for owner review. Tranche 2 adds an inferred candidate that contract revisions are immutable and that adoption records an explicit compatibility judgement. That candidate does not settle OQ-001.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement",
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Contract versions"
           ],
           "category": "governance",
-          "acceptance": "Given two consumer contexts with distinct contracts, revise one contract so an existing assertion is no longer permitted. Report the affected assertion or mapping and require an explicit compatible transition or rejection; the other context and earlier inspectable view remain unchanged. Reject an unauthorised contract modification or attempted bypass. Do not prescribe a particular schema language or automatic migration."
+          "acceptance": "Given two consumer contexts with distinct contracts, revise one contract so an existing assertion is no longer permitted. Report the affected assertion or mapping and require an explicit compatible transition or rejection; the other context and earlier inspectable view remain unchanged. Reject an unauthorised contract modification or attempted bypass. Do not prescribe a particular schema language or automatic migration. A new contract revision keeps a new identity, and an existing assertion still names the revision it was checked against. Adoption without an explicit compatible, incompatible or unchecked judgement is refused. The other context remains on its own contract revision."
         }
       }
     },
@@ -1174,24 +1178,24 @@
       "op": "add_question",
       "question": {
         "ID": "OQ-001",
-        "Question": "What is the smallest expressive declarative semantic contract (typed endpoints, direction, contextual applicability, cardinality, vocabulary and lifecycle where justified), and how are contract revisions evaluated and governed?",
-        "Context": "The owner confirmed consumer-configurable contracts enforced by Tirzah; the representation and its governance are open. Investigate with #86.",
+        "Question": "Is the candidate minimum contract sufficient, covering typed endpoints, direction, optional cardinality, contextual applicability, an immutable contract revision, and an explicit compatible, incompatible or unchecked adoption judgement, and who governs adoption?",
+        "Context": "Tranche 2 stages that candidate on requirement-semantic-contract-evolution. A single mutable contract and an executable constraint language are not the candidate. The owner has not accepted it.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
         "Status": "open",
         "Risk Level": "High",
         "Owner": "product owner",
-        "Blocks": "requirement-relationship-assertion-contract",
+        "Blocks": "requirement-relationship-assertion-contract, requirement-semantic-contract-evolution",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Contract versions"
       }
     },
     {
       "op": "add_question",
       "question": {
         "ID": "OQ-002",
-        "Question": "What identities and sparse revision representation support coexisting mappings, revisions, contextual assertions and historical retrieval without whole-graph copying, and what is the minimal coherent-read and compare-and-set transition contract?",
-        "Context": "The mapping requirements prescribe no storage architecture or physical copies.",
+        "Question": "Does a mapping revision that selects shared assertion identities, with compare-and-set on one active reference, support coexisting views and historical retrieval without requiring a whole-graph copy?",
+        "Context": "Tranche 2 stages requirement-mapping-selects-by-reference. Full copies are not required. Who holds the active reference stays OQ-007. The owner has not chosen a representation.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -1199,7 +1203,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-mapping-identity",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Mapping by reference"
       }
     },
     {
@@ -1207,7 +1211,7 @@
       "question": {
         "ID": "OQ-003",
         "Question": "Which search primitives and explicit score components enable effective external reasoning, and what bounds and latency/quality acceptance follow from same-corpus comparative evidence?",
-        "Context": "No numeric thresholds are modelled; acceptance awaits measurement.",
+        "Context": "No numeric threshold is modelled. The candidate read set is identity lookup, exact span read, typed filters, separate lexical and vector scores, adjacency, bounded traversal, pagination and batch read. Acceptance of any budget waits on measurement.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -1215,7 +1219,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-composable-read-primitives",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Open questions"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Separate scores"
       }
     },
     {
@@ -1223,7 +1227,7 @@
       "question": {
         "ID": "OQ-004",
         "Question": "Which existing behaviours should be retained, adapted, retired or created after this model is reviewed, and how is old evidence migrated if required?",
-        "Context": "No migration or destructive retirement is authorised in this modelling stage; the runtime and #82 model are preserved as baseline.",
+        "Context": "Tranche 2 records a retain, adapt, create and retire-candidate classification for review. No migration or destructive retirement is authorised. The runtime and draft #82 stay the baseline.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -1254,24 +1258,24 @@
       "op": "add_question",
       "question": {
         "ID": "OQ-006",
-        "Question": "Who grants and administers access scopes, mutation authority and the right to configure a semantic contract (as distinct from changing or bypassing it), and how is a consumer's identity established?",
-        "Context": "Every Model is system-system between a consumer and the engine; no record or interaction states the source of authority, although many requirements depend on an authorised consumer.",
+        "Question": "Has the owner accepted a configured local owner or administrator as the fixture principal who records explicit scoped grants, with consumer identity kept apart from cognitive intent and from any model provider?",
+        "Context": "Tranche 2 adds an inferred grant interaction for review. It is not an owner decision. No political authority and no provider identity are implied.",
         "Raised by": "modelling review",
         "Date raised": "2026-12-07",
         "Status": "open",
         "Risk Level": "High",
         "Owner": "product owner",
-        "Blocks": "requirement-mutation-authority, requirement-scope-before-discovery, requirement-relationship-assertion-contract",
+        "Blocks": "requirement-mutation-authority, requirement-scope-before-discovery, requirement-relationship-assertion-contract, requirement-explicit-scoped-grant",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Consumer-configurable semantic enforcement"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Scoped grant"
       }
     },
     {
       "op": "add_question",
       "question": {
         "ID": "OQ-007",
-        "Question": "Who owns the active mapping reference for a context, and through which interface is the scoped selection exercised?",
-        "Context": "The design basis leaves exact active-reference ownership and interface mechanism for review.",
+        "Question": "Should the single active mapping reference for a context be a service-managed compare-and-set resource, or a pointer held by the consumer outside the engine?",
+        "Context": "The fixture candidate is a service-managed reference. requirement-mapping-selects-by-reference does not choose that owner. The alternative is a consumer-held pointer.",
         "Raised by": "design basis",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -1279,15 +1283,15 @@
         "Owner": "product owner",
         "Blocks": "requirement-scoped-map-selection",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Modelling and experiment decisions"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Mapping by reference"
       }
     },
     {
       "op": "add_question",
       "question": {
         "ID": "OQ-008",
-        "Question": "Should the same-corpus legacy and AI comparison remain in product acceptance, or move to the #86 transition experiment with product acceptance limited to independent consumer operation?",
-        "Context": "outcome-primitive-composition and requirement-independent-consumer-operation include comparative cost and legacy-retrieval measurements that read as an evaluation experiment rather than a product constraint.",
+        "Question": "Does the owner accept moving the matched legacy and external-model comparison out of product acceptance and into the issue #86 transition experiment?",
+        "Context": "Tranche 2 amends outcome-primitive-composition and requirement-independent-consumer-operation so acceptance is deterministic bounded operation and integrity. The comparison remains transition evidence. The owner has not accepted the amendment.",
         "Raised by": "modelling review",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -1295,7 +1299,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-independent-consumer-operation, outcome-primitive-composition",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Acceptance split"
       }
     },
     {
@@ -1312,6 +1316,483 @@
         "Blocks": "requirement-assertion-lifecycle",
         "Resolution": "unresolved",
         "Evidence": "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#Conceptual distinctions"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-tranche-2",
+        "path": "design-work/semantic-engine-iomr/tranche-2-primitives.md",
+        "ref": "2026-12-07-issue-89-candidate"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "actor-local-authority",
+        "type": "Actor",
+        "name": "Local trusted authority",
+        "description": "A deployment-local owner or administrator who may record explicit grants for the fixture. This actor is a candidate principal for review. It is not a political office and it is not a model provider.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Inferred fixture principal for OQ-006. The owner has not chosen who grants authority. The record exists so the candidate grant interaction has a human participant.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Scoped grant"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-grant-scoped-authority",
+        "type": "Model",
+        "name": "Grant a scoped authority",
+        "description": "A local trusted owner or administrator records an explicit scope grant for an identified consumer. The engine stores the grant and checks it on later operations. The grant does not interpret meaning.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "Inferred interaction for the OQ-006 fixture. The participants are the local principal and the engine. The consumer who receives a grant is the subject of the grant, not the granter.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Scoped grant"
+          ]
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-explicit-scoped-grant",
+        "type": "Requirement",
+        "name": "Explicit scoped grants",
+        "description": "Tirzah SHALL disclose evidence, mutate assertions, select a mapping or configure a semantic contract only when an explicit grant to an identified consumer covers that scope and context. The grant records the principal, the scope and the context. Consumer identity is established apart from any assertion that consumer makes and apart from any model provider. Cognitive intent does not create a grant. Contract configuration, contract use, and any change to access or evidence integrity are different scopes.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "category": "governance",
+          "acceptance": "One fixture authority records two consumer identities and distinct scopes. A read grant does not mutate or configure. A use grant does not change the contract. An assertion that claims authority does not widen a grant. A missing grant returns a denial that does not reveal the hidden material. The fixture authority is a configured local principal.",
+          "inference": "Inferred fixture candidate for OQ-006. The owner has not accepted this principal. No political authority and no provider login are implied.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Scoped grant"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-persistent-conceptual-identity",
+        "type": "Requirement",
+        "name": "Persistent conceptual identity",
+        "description": "Tirzah SHALL give each consumer-declared conceptual entity a persistent identity that remains stable across source revisions, across assertions about that entity, and across contextual assessments. A new entity identity is created only when an authorised consumer states a new entity. Tirzah does not judge whether the entity is worthwhile.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "category": "governance",
+          "acceptance": "Store one entity and use it in two contexts. Add an assertion and a new source revision. The entity identity stays the same. A second entity stated by the consumer receives a different identity. An assessment change does not mint an entity.",
+          "inference": "Inferred from the consumer need for one persistent conceptual entity with more than one contextual realisation. The identity is structural. Worth and pertinence stay with the consumer.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Conceptual entity"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-structured-grounds",
+        "type": "Requirement",
+        "name": "Structured grounds and warrants",
+        "description": "Tirzah SHALL store each ground of an assertion as its own reference to an evidence span or to another assertion, and SHALL store a warrant or other inference link as a consumer-declared typed relation with its own identity. Several grounds of one assertion stay addressable one by one. Tirzah does not judge whether a ground supports the assertion or whether a warrant is sound.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "category": "governance",
+          "acceptance": "Record an assertion with two evidence-span grounds and one assertion ground, plus a typed warrant relation. Read each ground and the warrant back as separate records. Adding the warrant does not change the cited evidence revision. A single concatenated grounds string is not the stored form.",
+          "inference": "Inferred so joint premises and warrants stay structured without an engine-specialised warrant type. OQ-010 asks the owner to confirm that an ordinary declared relation is enough.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Grounds and warrants"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-mapping-selects-by-reference",
+        "type": "Requirement",
+        "name": "Mapping selects shared assertions",
+        "description": "Tirzah SHALL represent a mapping revision as a selection of existing assertion identities for one context. Including an assertion in a map does not copy its evidence and does not mint a new assertion identity. A change to the selection is a map revision. A change to grounds is an assertion change. A change to source bytes is a source revision.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "inferred",
+          "category": "governance",
+          "acceptance": "Create two maps over one assertion. Change one map's selection. The other map, the assertion and the evidence revision stay unchanged. Both maps still resolve the same assertion identity where they include it.",
+          "inference": "Inferred candidate for sparse coexisting views. It does not choose a physical store and it does not decide who holds the active reference, which remains OQ-007.",
+          "evidence": [
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Mapping by reference"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-010",
+        "Question": "Is a set of distinct ground references plus an ordinary consumer-declared relation enough for joint premises and warrants, with no engine-specialised warrant type?",
+        "Context": "Raised by reading Abigail issue #2 as a consumer case. No Abigail type is in this model. requirement-structured-grounds stages the ordinary-relation candidate. The owner has not confirmed it.",
+        "Raised by": "tranche 2",
+        "Date raised": "2026-12-07",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "requirement-structured-grounds",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Grounds and warrants"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scope-before-discovery",
+        "to": "model-exact-evidence",
+        "rationale": "Evidence disclosure is subject to the same access check as every other read.",
+        "id": "requirement-scope-before-discovery-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scope-before-discovery",
+        "to": "model-relationship-evolution",
+        "rationale": "Assertion reads and their grounds are subject to access before disclosure.",
+        "id": "requirement-scope-before-discovery-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scope-before-discovery",
+        "to": "model-coherent-mappings",
+        "rationale": "Mapping views, including historical and candidate views, are subject to access before disclosure.",
+        "id": "requirement-scope-before-discovery-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scope-before-discovery",
+        "to": "model-primitive-composition",
+        "rationale": "Composed reads are subject to access before search, traversal or disclosure.",
+        "id": "requirement-scope-before-discovery-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mutation-authority",
+        "to": "model-exact-evidence",
+        "rationale": "Recording a source revision requires mutation authority and an expected revision.",
+        "id": "requirement-mutation-authority-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mutation-authority",
+        "to": "model-relationship-evolution",
+        "rationale": "Creating or evolving an assertion requires mutation authority distinct from cognitive intent.",
+        "id": "requirement-mutation-authority-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mutation-authority",
+        "to": "model-coherent-mappings",
+        "rationale": "Changing a mapping selection requires mutation authority and a conflict-safe revision check.",
+        "id": "requirement-mutation-authority-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mutation-authority",
+        "to": "model-primitive-composition",
+        "rationale": "Composed mutations require the same authority check as a direct mutation.",
+        "id": "requirement-mutation-authority-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bounded-consistent-operations",
+        "to": "model-exact-evidence",
+        "rationale": "Evidence reads and writes report bounds and distinguish partial, denied and unavailable results.",
+        "id": "requirement-bounded-consistent-operations-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bounded-consistent-operations",
+        "to": "model-relationship-evolution",
+        "rationale": "Assertion operations report bounds and do not publish a partial semantic change.",
+        "id": "requirement-bounded-consistent-operations-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bounded-consistent-operations",
+        "to": "model-coherent-mappings",
+        "rationale": "Mapping reads and selection changes report bounds and keep one coherent view.",
+        "id": "requirement-bounded-consistent-operations-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bounded-consistent-operations",
+        "to": "model-primitive-composition",
+        "rationale": "Each composed operation reports its bound and a complete, partial, denied or unavailable result.",
+        "id": "requirement-bounded-consistent-operations-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-source-revision-integrity",
+        "to": "model-relationship-evolution",
+        "rationale": "An assertion change keeps the cited source revision intact.",
+        "id": "requirement-source-revision-integrity-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-source-revision-integrity",
+        "to": "model-coherent-mappings",
+        "rationale": "A mapping selection cites evidence and does not rewrite source revisions.",
+        "id": "requirement-source-revision-integrity-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-source-revision-integrity",
+        "to": "model-primitive-composition",
+        "rationale": "Composed operations that cite evidence preserve source revision identity.",
+        "id": "requirement-source-revision-integrity-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-source-revision-integrity",
+        "to": "model-memory-integrity",
+        "rationale": "Integrity checks include the rule that interpretation does not rewrite source bytes.",
+        "id": "requirement-source-revision-integrity-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-relationship-assertion-contract",
+        "to": "model-coherent-mappings",
+        "rationale": "A mapping may select only assertions that satisfy the applicable contract.",
+        "id": "requirement-relationship-assertion-contract-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-relationship-assertion-contract",
+        "to": "model-primitive-composition",
+        "rationale": "Composed assertion and mapping changes are checked against the applicable contract.",
+        "id": "requirement-relationship-assertion-contract-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-relationship-assertion-contract",
+        "to": "model-memory-integrity",
+        "rationale": "The integrity interaction enforces the applicable contract as well as access and authority.",
+        "id": "requirement-relationship-assertion-contract-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-grant-scoped-authority",
+        "to": "outcome-memory-integrity",
+        "rationale": "Recording and checking explicit grants is part of scoped trustworthy operation.",
+        "id": "model-grant-scoped-authority-serves-outcome-memory-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-grant-scoped-authority",
+        "to": "actor-local-authority",
+        "rationale": "The fixture principal who records a grant is a participant in the grant interaction.",
+        "id": "model-grant-scoped-authority-involves-actor-local-authority"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-grant-scoped-authority",
+        "to": "system-tirzah-engine",
+        "rationale": "The engine stores the grant and checks it on later operations.",
+        "id": "model-grant-scoped-authority-involves-system-tirzah-engine"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-grant-scoped-authority",
+        "rationale": "The grant interaction is specified by the explicit-grant requirement.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-grant-scoped-authority"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-exact-evidence",
+        "rationale": "Evidence disclosure requires a grant that covers the evidence scope.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-relationship-evolution",
+        "rationale": "Assertion mutation and contract configuration require distinct grants.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-coherent-mappings",
+        "rationale": "Mapping selection requires a grant for that context.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-primitive-composition",
+        "rationale": "Composed operations require the grant that covers each operation they perform.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-explicit-scoped-grant",
+        "to": "model-memory-integrity",
+        "rationale": "The integrity interaction checks grants before disclosure or mutation.",
+        "id": "requirement-explicit-scoped-grant-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-persistent-conceptual-identity",
+        "to": "model-relationship-evolution",
+        "rationale": "Conceptual entities are stated and inspected with relationship operations.",
+        "id": "requirement-persistent-conceptual-identity-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-persistent-conceptual-identity",
+        "to": "model-primitive-composition",
+        "rationale": "Composed mutations that state an entity keep its identity stable.",
+        "id": "requirement-persistent-conceptual-identity-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-structured-grounds",
+        "to": "model-relationship-evolution",
+        "rationale": "Grounds and warrant relations are recorded with the assertion they support.",
+        "id": "requirement-structured-grounds-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-structured-grounds",
+        "to": "model-primitive-composition",
+        "rationale": "Composed mutations store grounds and warrants as separate records.",
+        "id": "requirement-structured-grounds-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mapping-selects-by-reference",
+        "to": "model-coherent-mappings",
+        "rationale": "A mapping revision selects assertion identities rather than copying them.",
+        "id": "requirement-mapping-selects-by-reference-specifies-model-coherent-mappings"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-mapping-selects-by-reference",
+        "to": "model-primitive-composition",
+        "rationale": "Composed mapping changes select existing assertion identities.",
+        "id": "requirement-mapping-selects-by-reference-specifies-model-primitive-composition"
       }
     }
   ],
