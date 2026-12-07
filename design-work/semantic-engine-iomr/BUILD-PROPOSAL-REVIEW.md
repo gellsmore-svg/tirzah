@@ -41,3 +41,41 @@ For model integration, review the exact proposal revision above and repeat
 validation on the approved SCL pin selected for integration. A genuine
 reviewer can then record approval against the exact proposal and integrate
 through SCL. Any semantic change requires review of the resulting revision.
+
+## Revalidation after the provenance fix
+
+SCL `89a44c2cde2594f5a8036c372a5b6222c925fea1` returned a complete, valid
+whole-model check and zero findings in `validate_proposal` and
+`preview_change`. The base and proposal revisions in the table are unchanged.
+The new default preview candidate is
+`39523ab3fd254621ab56e491c8feae1bf9d1b61ff1cc753546965820b785723d`.
+Coverage reports six traceable Intents and zero cycles. The proposal remains
+`proposed` with `approval_verified: false`.
+
+| Previewed record | Effective basis | Original basis | Claimed basis |
+| --- | --- | --- | --- |
+| `decision-accepted-tranche-2-discipline` | `derived` | `inferred` | `stated` |
+| `intent-constrained-semantic-memory` | `derived` | `inferred` | `inferred` |
+
+The new provenance distinguishes the owner's statement carried by the
+proposal from an inference in that same proposal. The owner evidence
+references remain present. `claimed_basis` records what the proposal
+submitted. The separate question of authenticated reviewer attestation
+of that claim remains open. [SCL #90](https://github.com/gellsmore-svg/SCL/issues/90)
+
+From the Tirzah project root with that SCL pin installed:
+
+```sh
+scl api validate_model
+scl api validate_proposal --json '{"proposal_id":"proposal-7eca459bd88e5bb430904a14"}'
+scl api preview_change --json '{"proposal_id":"proposal-7eca459bd88e5bb430904a14","limit":100}'
+scl api get_intent_coverage --json '{"proposal_id":"proposal-7eca459bd88e5bb430904a14"}'
+```
+
+For formal integration, the authorised reviewer requests their own
+`preview_change` with `reviewer` set to their identity and checks the
+proposal revision and approval payload. Their host records approval
+through `approve_change` with that identity, proposal ID, and the live base
+model revision as `expected_revision`, using its configured signature
+policy. Only then can `commit_change` verify and integrate it. This
+revalidation invoked read-only operations through `ModelService`.

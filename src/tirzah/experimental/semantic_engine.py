@@ -113,6 +113,10 @@ def _check_rule(assertion: dict, contract: dict, records: dict[Ref, dict]) -> No
         raise ContractViolation("The selected contract requires explicit grounds.")
 
 
+def _selection_at(selections, cutoff: int) -> dict | None:
+    return next((selection for selection in reversed(selections) if selection["at_revision"] <= cutoff), None)
+
+
 class _Snapshot:
     def __init__(self, state: dict, principal: str, administrator: str):
         _token(principal)
@@ -485,9 +489,7 @@ class SemanticEngine:
         ):
             raise Unavailable("Requested material is unavailable.")
         cutoff = snapshot.state["revision"] if at_revision is None else at_revision
-        selected = next(
-            (s for s in reversed(snapshot.state["selections"].get(scope, ())) if s["at_revision"] <= cutoff), None
-        )
+        selected = _selection_at(snapshot.state["selections"].get(scope, ()), cutoff)
         if selected is None:
             raise Unavailable("Requested material is unavailable.")
         return self._mapping_view(snapshot, Ref(*selected["mapping"]), limit)

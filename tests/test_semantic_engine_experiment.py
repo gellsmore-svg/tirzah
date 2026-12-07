@@ -19,7 +19,7 @@ from uuid import uuid4
 
 import pytest
 
-from tirzah.experimental import semantic_store
+from tirzah.experimental import semantic_engine, semantic_store
 from tirzah.experimental.consumer import open_json, open_mongo
 from tirzah.experimental.consumer_example import ADMIN as EXAMPLE_ADMIN
 from tirzah.experimental.consumer_example import exercise, fixed_clock
@@ -613,7 +613,35 @@ def _assert_history_view(view, generation, evidence):
     assert tuple(evidence.data()) in records
 
 
-def _measure_history(service, backend_name, generation, evidence, first_revision, write_times):
+def _time_calls(patches, target, name, samples):
+    operation = getattr(target, name)
+
+    def measured(*args, **kwargs):
+        started = time.perf_counter_ns()
+        result = operation(*args, **kwargs)
+        samples.append(time.perf_counter_ns() - started)
+        return result
+
+    patches.setattr(target, name, measured)
+
+
+def _profile_history_reads(service, first_revision, profile):
+    monkeypatch, commits = profile
+    for mode, revision in (("current", None), ("oldest", first_revision)):
+        times = {phase: [] for phase in ("read", "load", "decode", "lookup")}
+        with monkeypatch.context() as patches:
+            _time_calls(patches, service, "active", times["read"])
+            _time_calls(patches, service.store, "load", times["load"])
+            _time_calls(patches, semantic_store, "decode", times["decode"])
+            _time_calls(patches, semantic_engine, "_selection_at", times["lookup"])
+            for _ in range(12):
+                service.active(READER, WORK, at_revision=revision)
+        medians = ", ".join(f"{phase} {median(samples) / 1e6:.4f}" for phase, samples in times.items())
+        print(f"  {mode} phase medians ms: {medians}")
+    print(f"  adapter commit median ms: {median(commits) / 1e6:.4f}")
+
+
+def _measure_history(service, backend_name, generation, evidence, first_revision, write_times, *, profile=None):
     current_reads, historical_reads = [], []
     for _ in range(12):
         started = time.perf_counter_ns()
@@ -632,6 +660,8 @@ def _measure_history(service, backend_name, generation, evidence, first_revision
         f"write {median(write_times) / 1e6:.2f}, current {median(current_reads) / 1e6:.2f}, "
         f"oldest {median(historical_reads) / 1e6:.2f}"
     )
+    if profile is not None:
+        _profile_history_reads(service, first_revision, profile)
 
 
 def test_fixed_corpus_growing_history(backend, monkeypatch):
@@ -650,6 +680,11 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
     backend_name = "json" if "path" in config else "mongo"
     checkpoints = (16, 128, 512, 943, 1024) if full_run else (16,)
     write_times = deque(maxlen=12)
+    profile = None
+    if os.environ.get("TIRZAH_HISTORY_PROFILE") == "1":
+        commits = deque(maxlen=12)
+        _time_calls(monkeypatch, service.store, "commit", commits)
+        profile = (monkeypatch, commits)
     accepted = 0
     rejected = None
 
@@ -695,7 +730,7 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
         write_times.append(time.perf_counter_ns() - started)
         accepted = generation
         if accepted in checkpoints:
-            _measure_history(service, backend_name, accepted, evidence, first_revision, write_times)
+            _measure_history(service, backend_name, accepted, evidence, first_revision, write_times, profile=profile)
 
     reopened = engine(factory)
     assert reopened.revision(WRITER, WORK) == seed_revision + accepted
@@ -712,7 +747,7 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
         with pytest.raises(Unavailable):
             reopened.read_mapping(READER, Ref("mapping", "history-selection", rejected))
         if accepted not in checkpoints:
-            _measure_history(reopened, backend_name, accepted, evidence, first_revision, write_times)
+            _measure_history(reopened, backend_name, accepted, evidence, first_revision, write_times, profile=profile)
         print(f"{backend_name} rejected change {rejected} at the 1 MiB snapshot limit")
 
 

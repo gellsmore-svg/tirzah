@@ -41,7 +41,7 @@ python -m pytest -q -s tests/test_semantic_engine_experiment.py -k snapshot_cost
 The offline run uses the JSON file alone and checks reopen in a fresh
 process. For the MongoDB cases, the fixture starts a separate `mongod`
 with a temporary database directory and a loopback port. A clean parity
-run includes eleven real MongoDB cases. The test reports a skip if the binary
+run includes twelve real MongoDB cases. The test reports a skip if the binary
 is absent. The fixture source lists the expected results independently.
 [Deterministic fixture](../../tests/test_semantic_engine_experiment.py)
 
@@ -63,7 +63,7 @@ case took 0.04 s.
 | Portable selection | An auditor who could read restricted evidence still received the same portable result as the absent-input control. Export excluded the restricted reference chain. After revocation, a historical read also matched the absent-input control. |
 | Large mapping revisions | Revising a valid mapping whose roots together exceeded the read closure limit failed on both adapters. The engine now checks each old root separately, as it does during selection. Revising a mapping with a denied old ground still fails, and the complete old identity and bounded read remain available in history. |
 | Encoding compatibility | Both adapters reopened and committed to a snapshot written with the original spaced JSON encoding. The prior mapping and its exact grounds remained available by their recorded revision. |
-| Repository regression | The non-Mongo suite passed 1,078 tests. The 16 MongoDB-marked tests passed against temporary services, including five legacy repository cases. Ruff passed across source and tests. |
+| Repository regression | The non-Mongo suite passed 1,079 tests. The 17 MongoDB-marked tests passed against temporary services, including five legacy repository cases. Ruff passed across source and tests. |
 
 ## Snapshot cost measurements
 
@@ -143,9 +143,47 @@ resolved to their recorded mappings and exact grounds after reopening.
 
 Read and commit costs still grew with the snapshot despite a fixed selected
 graph. The timing runs show a capacity gain from compaction, with mixed
-latency changes at matching history sizes. The next measurement can isolate
-snapshot load and decode, history lookup, and commit costs before choosing
-whether to change the storage layout.
+latency changes at matching history sizes.
+
+## History cost by phase
+
+```sh
+TIRZAH_HISTORY_BENCHMARK=1 TIRZAH_HISTORY_PROFILE=1 python -m pytest -q -s tests/test_semantic_engine_experiment.py -k fixed_corpus_growing_history
+```
+
+The opt-in profiler ran the same compact workload to rejection on JSON and
+real MongoDB. At each checkpoint it sampled twelve current and twelve
+oldest reads and reported the preceding twelve successful adapter commits.
+The table shows local medians in milliseconds. Decode is part of load,
+which includes the file or database read. Commit starts after transaction
+validation and includes encoding and durable publication. JSON commit also
+checks the current store revision under the file lock.
+
+| Backend | Changes | Current read | Current load | Current decode | Oldest read | Oldest load | Oldest decode | Oldest lookup | Adapter commit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| JSON | 16 | 0.233 | 0.171 | 0.113 | 0.234 | 0.170 | 0.113 | 0.002 | 3.565 |
+| JSON | 512 | 5.023 | 4.348 | 3.970 | 5.053 | 4.342 | 3.934 | 0.026 | 18.919 |
+| JSON | 1,030 | 17.169 | 14.347 | 13.612 | 14.772 | 12.749 | 12.000 | 0.055 | 39.359 |
+| MongoDB | 16 | 1.103 | 1.012 | 0.154 | 1.236 | 1.155 | 0.164 | 0.003 | 1.162 |
+| MongoDB | 512 | 13.899 | 13.017 | 7.599 | 13.841 | 12.786 | 7.367 | 0.044 | 12.064 |
+| MongoDB | 1,030 | 27.019 | 25.250 | 15.040 | 27.004 | 25.312 | 15.267 | 0.074 | 26.896 |
+
+Near capacity, load accounted for about 84% of current-read time on JSON and
+93% on MongoDB. The oldest-selection lookup stayed below 0.13 ms at all
+measured checkpoints. The profile supports reducing the bytes loaded for a
+small view. Optimising the selection scan would address little of the cost.
+
+A current-state projection would need to retain the entire exact dependency
+closure of active mappings as well as current grants, which also govern
+historical reads. Current state and retained history would need one atomic
+publication boundary. Independent file replacements could expose mixed
+revisions, and ordinary multi-document writes on standalone MongoDB do not
+provide that boundary. The current layout therefore stays in use. A next
+comparison can time an immutable checkpoint and history segments behind a
+single compare-and-set manifest, with interruption before and after
+publication, restart, concurrent readers, stale writers and denial against
+both revised and historical views. The phase profile measured the existing
+layout only.
 
 ## Bounds and remaining experiments
 
