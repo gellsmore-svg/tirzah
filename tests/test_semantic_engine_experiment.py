@@ -20,6 +20,9 @@ from uuid import uuid4
 import pytest
 
 from tirzah.experimental import semantic_store
+from tirzah.experimental.consumer import open_json, open_mongo
+from tirzah.experimental.consumer_example import ADMIN as EXAMPLE_ADMIN
+from tirzah.experimental.consumer_example import exercise, fixed_clock
 from tirzah.experimental.semantic_engine import (
     MAX_EDITS,
     MAX_REFERENCES,
@@ -111,6 +114,36 @@ def backend(request, tmp_path):
 
 def engine(store_factory):
     return SemanticEngine(store_factory(), ADMIN, clock=lambda: NOW)
+
+
+def test_public_consumer_example(backend):
+    factory, config = backend
+    if "path" in config:
+        reopen = lambda: open_json(config["path"], administrator=EXAMPLE_ADMIN, clock=fixed_clock)
+    else:
+        collection = factory().collection
+        reopen = lambda: open_mongo(collection, administrator=EXAMPLE_ADMIN, clock=fixed_clock)
+
+    result = exercise(reopen)
+    assert result["api_version"] == 1
+    assert result["denied_read"] == "Unavailable"
+    assert result["stale_edit"] == "Conflict"
+    for generation, view in enumerate((result["historical"], result["current"]), 1):
+        interpretation = ["assertion", "interpretation", generation]
+        report = ["assertion", "reported-count", generation]
+        evidence = ["source", "observation", generation]
+        assert view["status"] == "complete"
+        assert view["mapping"] == ["mapping", "verification-view", generation]
+        assert view["assertions"] == [interpretation]
+        records = {tuple(record["ref"]): record for record in view["records"]}
+        assert records[tuple(interpretation)]["ground_groups"] == [[{"ref": report}]]
+        expected = [[{"ref": evidence, "span": [0, 8]}, {"ref": ["source", "procedure", 1], "span": [0, 7]}]]
+        if generation == 1:
+            expected.append([{"ref": ["source", "audit", 1], "span": [0, 8]}])
+        assert records[tuple(report)]["ground_groups"] == expected
+        assert result["evidence"][generation - 1]["source"] == evidence
+        assert not any("private" in identity[1] for identity in records)
+    assert [span["text"] for span in result["evidence"]] == ["Count: 2", "Count: 1"]
 
 
 def edit(service, principal=ADMIN, scope=WORK):

@@ -7,6 +7,9 @@ storage-independent transaction and read contract. The two adapters live in
 [`semantic_store.py`](../../src/tirzah/experimental/semantic_store.py).
 The same deterministic fixture exercises both modes. [Build authorisation](../../BUILD-NEXT.md)
 
+Abigail can use [the experimental consumer contract](CONSUMER-CONTRACT.md)
+for the supported import path, a runnable example and the first-fixture gaps.
+
 - A logical source keeps immutable text revisions and exact spans. Conceptual
   entities, assertions and mappings have independent identities. A mapping
   retains exact assertion, contract and chained ground revisions. Ground
