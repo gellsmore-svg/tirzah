@@ -9,6 +9,8 @@ The same deterministic fixture exercises both modes. [Build authorisation](../..
 
 Abigail can use [the experimental consumer contract](CONSUMER-CONTRACT.md)
 for the supported import path, a runnable example and the first-fixture gaps.
+The [linked model namespaces investigation](MODEL-NAMESPACES-INVESTIGATION.md)
+records what v1 supports when several consumer-defined models coexist and link.
 
 - A logical source keeps immutable text revisions and exact spans. Conceptual
   entities, assertions and mappings have independent identities. A mapping

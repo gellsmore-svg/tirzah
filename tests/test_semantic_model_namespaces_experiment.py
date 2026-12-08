@@ -13,7 +13,10 @@ CUV or IOMR ontology.
 
 from __future__ import annotations
 
+import os
+import time
 from datetime import datetime, timezone
+from statistics import median
 
 import pytest
 
@@ -25,6 +28,7 @@ from tirzah.experimental.semantic_engine import (
     Span,
     Unavailable,
 )
+from tirzah.experimental.semantic_store import encode
 
 from . import test_semantic_engine_experiment as baseline
 
@@ -247,3 +251,55 @@ def test_consumer_can_find_latest_revision_without_knowing_it(backend):
     service = _engine(store_factory)
     _seed(service)
     assert hasattr(service, "latest") or hasattr(service, "list"), "consumers must already know exact refs"
+
+
+# --- Opt-in measurement -------------------------------------------------------
+
+
+@pytest.mark.skipif(
+    not os.environ.get("TIRZAH_NAMESPACE_BENCHMARK"),
+    reason="set TIRZAH_NAMESPACE_BENCHMARK=1 to measure cross-model read costs",
+)
+def test_cross_model_read_costs(backend):
+    """Compare mappings of local and cross-model links of equal size on one shared snapshot."""
+    store_factory, _ = backend
+    backend_name = "JSON" if type(store_factory()).__name__ == "JsonStore" else "MongoDB"
+    service = _engine(store_factory)
+    with _edit(service) as t:
+        sources = {REQ: t.source("src-req", REQ, TEXT), CUV: t.source("src-cuv", CUV, TEXT)}
+        contract = t.contract("req-spec", REQ, (Rule("addresses", "requirement", "unit"),))
+        t.adopt_contract(REQ, contract)
+    mappings = {}
+    for size in (1, 8, 32):
+        for shape, scope in (("local", REQ), ("cross-model", CUV)):
+            tag = f"{shape[0]}{size}"
+            with _edit(service) as t:
+                subject = t.entity(f"s-{tag}", REQ, "requirement")
+            targets, links = [], []
+            for start in range(0, size, 16):
+                with _edit(service) as t:
+                    targets += [t.entity(f"t-{tag}-{i}", scope, "unit") for i in range(start, min(size, start + 16))]
+            for start in range(0, size, 16):
+                with _edit(service) as t:
+                    for i in range(start, min(size, start + 16)):
+                        ground = ((Span(sources[scope], 0, 8),),)
+                        links.append(t.assertion(f"l-{tag}-{i}", REQ, "addresses", subject, targets[i], ground))
+            with _edit(service) as t:
+                mappings[size, shape] = t.mapping(f"m-{tag}", REQ, tuple(links))
+    samples = {key: [] for key in mappings}
+    views = {}
+    for _ in range(25):
+        # Alternate shapes so both see the same snapshot and similar cache state.
+        for key, mapping in mappings.items():
+            began = time.perf_counter()
+            views[key] = service.read_mapping(ADMIN, mapping)
+            samples[key].append((time.perf_counter() - began) * 1000)
+    snapshot_bytes = len(encode(service.store.load()))
+    print(
+        f"\n{backend_name}: shared snapshot ~{snapshot_bytes} bytes encoded, revision {service.store.load()['revision']}"
+    )
+    for (size, shape), view in views.items():
+        assert view["status"] == "complete" and len(view["assertions"]) == size
+        scopes = ",".join(sorted({record["scope"] for record in view["records"]}))
+        row = (backend_name, size, shape, len(view["records"]), scopes, median(samples[size, shape]))
+        print("| {} | {} | {} | {} | {} | {:.3f} |".format(*row))
