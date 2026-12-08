@@ -439,6 +439,50 @@ class SemanticEngine:
             return self.read_mapping(principal, ref)
         return self._snapshot(principal).closure(ref)[ref]
 
+    def latest(self, principal: str, scope: str, kind: str, key: str) -> Ref:
+        """Find an exact visible latest reference in the requested scope."""
+        snapshot = self._snapshot(principal)
+        _token(scope)
+        _token(key)
+        versions = self._discoverable(snapshot, scope, kind).get(key, ())
+        if versions and versions[-1]["scope"] == scope:
+            ref = Ref(*versions[-1]["ref"])
+            snapshot.closure(ref)
+            return ref
+        raise Unavailable("Requested material is unavailable.")
+
+    def list_latest(
+        self, principal: str, scope: str, kind: str, *, limit: int = MAX_REFERENCES
+    ) -> tuple[Ref, ...]:
+        """List a bounded prefix of the scoped, visible current reference keys."""
+        if type(limit) is not int or not 1 <= limit <= MAX_REFERENCES:
+            raise Bounds("Discovery limit exceeds the experimental bounds.")
+        _token(scope)
+        snapshot = self._snapshot(principal)
+        versions_by_key = self._discoverable(snapshot, scope, kind)
+        visible = []
+        for key in sorted(versions_by_key):
+            entry = versions_by_key[key][-1]
+            if entry["scope"] != scope:
+                continue
+            ref = Ref(*entry["ref"])
+            try:
+                snapshot.closure(ref)
+            except Unavailable:
+                continue
+            visible.append(ref)
+            if len(visible) == limit:
+                break
+        return tuple(visible)
+
+    @staticmethod
+    def _discoverable(snapshot: _Snapshot, scope: str, kind: str) -> dict:
+        if kind not in {"source", "entity", "contract", "assertion"}:
+            raise ValueError("Discovery expects source, entity, contract or assertion.")
+        if not snapshot.allowed(scope, "read"):
+            return {}
+        return snapshot.state["entries"].get(kind, {})
+
     def read_span(self, principal: str, span: Span) -> dict:
         record = self._snapshot(principal).closure(span.source)[span.source]
         if span.end > len(record["text"]):

@@ -240,16 +240,26 @@ def test_entities_carry_schema_checked_attributes(backend):
     assert "attributes" in entity and "types" in contract, "entities have only a type token"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="GAP G2: no scoped listing or latest-revision lookup",
-)
 def test_consumer_can_find_latest_revision_without_knowing_it(backend):
     store_factory, _ = backend
     service = _engine(store_factory)
-    _seed(service)
-    assert hasattr(service, "latest") or hasattr(service, "list"), "consumers must already know exact refs"
+    refs = _seed(service)
+    assert service.list_latest(REQ_READER, REQ, "assertion", limit=1) == (refs["local_assertion"],)
+    for key in (refs["link"].key, "absent"):
+        with pytest.raises(Unavailable, match="Requested material is unavailable"):
+            service.latest(REQ_READER, REQ, "assertion", key)
+    assert service.list_latest(REQ_READER, CUV, "source") == ()
+    assert service.list_latest(REQ_READER, THIRD, "source") == ()
+    with _edit(service) as t:
+        updated = t.source("req-note", REQ, "Restore depends on a verified backup.", prior=refs["req_source"])
+    service = _engine(store_factory)
+    assert service.latest(REQ_READER, REQ, "source", "req-note") == updated
+    assert service.read(REQ_READER, refs["req_source"])["text"] == "Restore depends on a current backup."
+    with _edit(service) as t:
+        t.grant(REQ_READER, REQ, set())
+    assert service.list_latest(REQ_READER, REQ, "source") == ()
+    with pytest.raises(Unavailable):
+        service.latest(REQ_READER, REQ, "source", "req-note")
 
 
 # --- Opt-in measurement -------------------------------------------------------
