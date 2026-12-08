@@ -1,5 +1,5 @@
-# Active development — 7 December 2026, 22:00 UK
+# Active development — 8 December 2026
 
-Current task: [issue #90](https://github.com/gellsmore-svg/tirzah/issues/90), [PR #88](https://github.com/gellsmore-svg/tirzah/pull/88). Use latest `origin/design/semantic-engine-iomr`, not main or legacy codex/iomr-development. Fetch and base new work on that branch; preserve local changes, no reset or force-push. Read its root BUILD-NEXT.md, CURRENT NEXT TRANCHE first.
+Current task: [issue #90](https://github.com/gellsmore-svg/tirzah/issues/90), PR #88, latest origin/design/semantic-engine-iomr, not main or legacy codex/iomr-development. Fetch and base work on active branch; preserve local edits, no reset or force-push. Read root BUILD-NEXT.md CURRENT NEXT TRANCHE first.
 
-Initial dual persistence and history benchmark already exist. P0 deliver documented tested stable experimental consumer interface for Abigail and notify Abigail #4/#3 with exact pin. P1 profile and improve chronological persistence behind same contract where evidence warrants. Revalidate revised model with reviewed SCL. No mandatory runtime SCL, fabricated approvals, canonical bypass, destructive migration or production deployment. Commit/push executable tests and results; do not stop at plan or repeat completed work.
+Public consumer API v1 and history profiling are complete. Preserve contract and support Abigail, Mahalath and Keturah experimental consumers; prototype checkpoint/history segment storage with single atomic publication boundary and compare JSON/Mongo parity against whole snapshot baseline. Push runnable tests and measurements, not another plan or duplicate consumer contract. No canonical bypass, fake approval, destructive migration or production deployment.
