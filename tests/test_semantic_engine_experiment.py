@@ -19,7 +19,7 @@ from uuid import uuid4
 
 import pytest
 
-from tirzah.experimental import semantic_engine, semantic_store
+from tirzah.experimental import segmented_store, semantic_engine, semantic_store
 from tirzah.experimental.consumer import open_json, open_mongo
 from tirzah.experimental.consumer_example import ADMIN as EXAMPLE_ADMIN
 from tirzah.experimental.consumer_example import exercise, fixed_clock
@@ -668,6 +668,7 @@ def _profile_history_reads(service, first_revision, profile):
             _time_calls(patches, service, "active", times["read"])
             _time_calls(patches, service.store, "load", times["load"])
             _time_calls(patches, semantic_store, "decode", times["decode"])
+            _time_calls(patches, segmented_store, "_load", times["decode"])
             _time_calls(patches, semantic_engine, "_selection_at", times["lookup"])
             for _ in range(12):
                 service.active(READER, WORK, at_revision=revision)
@@ -677,6 +678,8 @@ def _profile_history_reads(service, first_revision, profile):
 
 
 def _measure_history(service, backend_name, generation, evidence, first_revision, write_times, *, profile=None):
+    if os.environ.get("TIRZAH_HISTORY_CHECKPOINT") == "1" and hasattr(service.store, "checkpoint"):
+        service.store.checkpoint()
     current_reads, historical_reads = [], []
     for _ in range(12):
         started = time.perf_counter_ns()
@@ -690,8 +693,12 @@ def _measure_history(service, backend_name, generation, evidence, first_revision
         _assert_history_view(historical, 1, evidence[0])
 
     size = _persisted_bytes(service.store)
+    split = ""
+    if hasattr(service.store, "bytes_on_disk"):
+        parts = service.store.bytes_on_disk()
+        split = f" (manifest {parts['manifest']}, {parts['segment_count']} segments)"
     print(
-        f"{backend_name} {generation} history changes, {size} bytes, median ms "
+        f"{backend_name} {generation} history changes, {size} bytes{split}, median ms "
         f"write {median(write_times) / 1e6:.2f}, current {median(current_reads) / 1e6:.2f}, "
         f"oldest {median(historical_reads) / 1e6:.2f}"
     )

@@ -187,6 +187,9 @@ publication, restart, concurrent readers, stale writers and denial against
 both revised and historical views. The phase profile measured the existing
 layout only.
 
+That comparison has now been run. See the
+[segmented storage results](SEGMENTED-STORAGE-RESULTS.md).
+
 ## Bounds and remaining experiments
 
 The fixture limits snapshots to 1 MiB, source revisions to 64 KiB, writes
