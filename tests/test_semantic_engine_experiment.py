@@ -37,6 +37,7 @@ from tirzah.experimental.semantic_engine import (
     Span,
     Unavailable,
 )
+from tirzah.experimental.segmented_store import SegmentedJsonStore, SegmentedMongoStore
 from tirzah.experimental.semantic_store import MAX_STATE_BYTES, JsonStore, MongoStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,14 +103,44 @@ def mongo_server(tmp_path_factory):
                 proc.wait(timeout=4)
 
 
-@pytest.fixture(params=["json", pytest.param("mongo", marks=pytest.mark.real_mongo)])
+@pytest.fixture(
+    params=[
+        "json",
+        pytest.param("mongo", marks=pytest.mark.real_mongo),
+        "json-segmented",
+        pytest.param("mongo-segmented", marks=pytest.mark.real_mongo),
+    ]
+)
 def backend(request, tmp_path):
+    """Whole-snapshot stores and the experimental segmented layout behind the same contract."""
     if request.param == "json":
         path = tmp_path / "memory.json"
         return lambda: JsonStore(path), {"path": str(path)}
+    if request.param == "json-segmented":
+        path = tmp_path / "memory-segmented"
+        return lambda: SegmentedJsonStore(path), {"path": str(path), "layout": "segmented"}
     client, uri = request.getfixturevalue("mongo_server")
     collection = client["tirzah_semantic_experiment"]["fixture_" + uuid4().hex]
+    if request.param == "mongo-segmented":
+        config = {"uri": uri, "collection": collection.name, "layout": "segmented"}
+        return lambda: SegmentedMongoStore(collection), config
     return lambda: MongoStore(collection), {"uri": uri, "collection": collection.name}
+
+
+def _segmented(config) -> bool:
+    return config.get("layout") == "segmented"
+
+
+def _backend_name(config) -> str:
+    name = "json" if "path" in config else "mongo"
+    return f"{name}-segmented" if _segmented(config) else name
+
+
+def _persisted_bytes(store) -> int:
+    if hasattr(store, "bytes_on_disk"):
+        sizes = store.bytes_on_disk()
+        return sizes["manifest"] + sizes["segments"]
+    return len(semantic_store.encode(store.load()))
 
 
 def engine(store_factory):
@@ -522,7 +553,9 @@ def _spaced_encode(state):
 
 
 def test_existing_spaced_snapshots_accept_compact_commits(backend, monkeypatch):
-    factory, _ = backend
+    factory, config = backend
+    if _segmented(config):
+        pytest.skip("whole-snapshot encoding compatibility; the segmented layout has its own format")
     with monkeypatch.context() as old_format:
         old_format.setattr(semantic_store, "encode", _spaced_encode)
         original = engine(factory)
@@ -554,6 +587,8 @@ def test_snapshot_costs_and_capacity(backend):
         alternate = tx.mapping("only-joint", WORK, (refs["joint"],))
     mappings = (refs["main"], alternate)
     views = [writer.read_mapping(READER, mapping) for mapping in mappings]
+    if _segmented(config):
+        pytest.skip("whole-snapshot capacity; the segmented layout is measured by the history benchmark")
     backend_name = "json" if "path" in config else "mongo"
 
     source_count = 0
@@ -654,7 +689,7 @@ def _measure_history(service, backend_name, generation, evidence, first_revision
         _assert_history_view(current, generation, evidence[(generation - 1) % len(evidence)])
         _assert_history_view(historical, 1, evidence[0])
 
-    size = len(semantic_store.encode(service.store.load()))
+    size = _persisted_bytes(service.store)
     print(
         f"{backend_name} {generation} history changes, {size} bytes, median ms "
         f"write {median(write_times) / 1e6:.2f}, current {median(current_reads) / 1e6:.2f}, "
@@ -677,8 +712,8 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
     other = service.active(READER, OTHER)
     seed_revision = service.revision(WRITER, WORK)
     first_revision = seed_revision + 1
-    backend_name = "json" if "path" in config else "mongo"
-    checkpoints = (16, 128, 512, 943, 1024) if full_run else (16,)
+    backend_name = _backend_name(config)
+    checkpoints = (16, 128, 512, 943, 1024, 2048, 4096) if full_run else (16,)
     write_times = deque(maxlen=12)
     profile = None
     if os.environ.get("TIRZAH_HISTORY_PROFILE") == "1":
@@ -723,7 +758,7 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
                 )
                 tx.select(WORK, mapping)
         except Bounds as exc:
-            if not full_run or "snapshot limit" not in str(exc):
+            if not full_run or not ("snapshot limit" in str(exc) or "manifest exceeds" in str(exc)):
                 raise
             rejected = generation
             break
@@ -742,13 +777,15 @@ def test_fixed_corpus_growing_history(backend, monkeypatch):
         view = reopened.active(READER, WORK, at_revision=revision)
         _assert_history_view(view, generation, evidence[(generation - 1) % len(evidence)])
 
-    if full_run:
+    if full_run and rejected is not None:
         assert rejected == accepted + 1
         with pytest.raises(Unavailable):
             reopened.read_mapping(READER, Ref("mapping", "history-selection", rejected))
         if accepted not in checkpoints:
             _measure_history(reopened, backend_name, accepted, evidence, first_revision, write_times, profile=profile)
-        print(f"{backend_name} rejected change {rejected} at the 1 MiB snapshot limit")
+        print(f"{backend_name} rejected change {rejected} at its 1 MiB limit")
+    elif full_run:
+        print(f"{backend_name} accepted all {accepted} changes without reaching a limit")
 
 
 def _process(config, instructions):
@@ -758,13 +795,16 @@ import sys
 from pathlib import Path
 from tirzah.experimental.semantic_engine import SemanticEngine
 from tirzah.experimental.semantic_store import JsonStore, MongoStore
+from tirzah.experimental.segmented_store import SegmentedJsonStore, SegmentedMongoStore
 config = json.loads(sys.argv[1])
+segmented = config.get("layout") == "segmented"
 if "path" in config:
-    store = JsonStore(Path(config["path"]))
+    store = (SegmentedJsonStore if segmented else JsonStore)(Path(config["path"]))
 else:
     from pymongo import MongoClient
     client = MongoClient(config["uri"], serverSelectionTimeoutMS=2000)
-    store = MongoStore(client["tirzah_semantic_experiment"][config["collection"]])
+    collection = client["tirzah_semantic_experiment"][config["collection"]]
+    store = (SegmentedMongoStore if segmented else MongoStore)(collection)
 svc = SemanticEngine(store, "fixture-admin")
 """
     return subprocess.run(

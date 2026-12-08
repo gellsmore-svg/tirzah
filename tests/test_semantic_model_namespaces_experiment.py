@@ -28,7 +28,6 @@ from tirzah.experimental.semantic_engine import (
     Span,
     Unavailable,
 )
-from tirzah.experimental.semantic_store import encode
 
 from . import test_semantic_engine_experiment as baseline
 
@@ -262,8 +261,8 @@ def test_consumer_can_find_latest_revision_without_knowing_it(backend):
 )
 def test_cross_model_read_costs(backend):
     """Compare mappings of local and cross-model links of equal size on one shared snapshot."""
-    store_factory, _ = backend
-    backend_name = "JSON" if type(store_factory()).__name__ == "JsonStore" else "MongoDB"
+    store_factory, config = backend
+    backend_name = baseline._backend_name(config)
     service = _engine(store_factory)
     with _edit(service) as t:
         sources = {REQ: t.source("src-req", REQ, TEXT), CUV: t.source("src-cuv", CUV, TEXT)}
@@ -294,7 +293,7 @@ def test_cross_model_read_costs(backend):
             began = time.perf_counter()
             views[key] = service.read_mapping(ADMIN, mapping)
             samples[key].append((time.perf_counter() - began) * 1000)
-    snapshot_bytes = len(encode(service.store.load()))
+    snapshot_bytes = baseline._persisted_bytes(service.store)
     print(
         f"\n{backend_name}: shared snapshot ~{snapshot_bytes} bytes encoded, revision {service.store.load()['revision']}"
     )
