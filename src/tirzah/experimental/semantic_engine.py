@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import re
+from collections import defaultdict, deque
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -317,6 +318,10 @@ class _Snapshot:
             found[item] = record
             pending.extend(self._dependencies(item, record))
         return found
+
+    def is_current(self, ref: Ref, record: dict) -> bool:
+        versions = self.state["entries"].get(ref.kind, {}).get(ref.key, ())
+        return len(versions) == ref.revision and record.get("status") != "retired"
 
     def mapping_header(self, ref: Ref, *, portable: bool = False) -> dict:
         if ref.kind != "mapping":
@@ -635,6 +640,21 @@ class Transaction(_Snapshot):
             ref, {"pending"}, status="claimed", claimed_by=self.principal, attempt=current["attempt"] + 1
         )
 
+    def require_current(self, *refs: Ref) -> None:
+        """Recheck explicit visible inputs before an atomic publication.
+
+        The store compare-and-set also checks for changes after this read.
+        Historical references are valid for other operations that do not
+        request current-input preconditions.
+        """
+        _count(refs)
+        for ref in refs:
+            if any(
+                (item == ref or item.kind != "contract") and not self.is_current(item, record)
+                for item, record in self.closure(ref).items()
+            ):
+                raise Conflict("A revision the result relied on is no longer current.")
+
     def complete(self, ref: Ref, result: dict, *, expect_current: tuple[Ref, ...] = ()) -> Ref:
         """Publish a result for claimed work, rechecking authority and stated preconditions.
 
@@ -756,6 +776,23 @@ class SemanticEngine:
             return self.read_mapping(principal, ref)
         return self._snapshot(principal).closure(ref)[ref]
 
+    def read_exact(self, principal: str, *refs: Ref, scopes: tuple[str, ...] = ()) -> tuple[dict, ...]:
+        """Read exact records together, applying a single snapshot's grants.
+
+        The whole read fails as unavailable if any dependency or requested
+        scope is inaccessible. A mapping uses the separate scoped projection returned by read_mapping.
+        """
+        _count(refs)
+        _count(scopes)
+        if any(not isinstance(ref, Ref) or ref.kind == "mapping" for ref in refs):
+            raise ValueError("Expected exact references other than mappings.")
+        snapshot = self._snapshot(principal)
+        for scope in scopes:
+            _token(scope)
+            if not snapshot.allowed(scope, "read"):
+                raise Unavailable("Requested material is unavailable.")
+        return tuple(snapshot.closure(ref)[ref] for ref in refs)
+
     def latest(self, principal: str, scope: str, kind: str, key: str) -> Ref:
         """Find an exact visible latest reference in the requested scope."""
         snapshot = self._snapshot(principal)
@@ -862,6 +899,87 @@ class SemanticEngine:
                 matches.append((-score, ref.key, excerpt))
         matches.sort()
         return tuple(candidate for _, _, candidate in matches[:limit])
+
+    def related(
+        self, principal: str, scope: str, ref: Ref, *, direction: str = "both",
+        relation: str | None = None, depth: int = 1, limit: int = 5, fanout: int = 8,
+        include_history: bool = False,
+    ) -> tuple[dict, ...]:
+        """Discover exact assertion paths within one authorised local snapshot.
+
+        Direction follows subject to object, ground to assertion, and assertion
+        to its endpoints. Inbound traversal reverses those links. Returns one
+        shortest path per visible reference in breadth-first, stable order.
+        Read the exact assertions to inspect their typed relation and grounds.
+        """
+        _token(scope)
+        if relation is not None:
+            _token(relation)
+        if direction not in ("both", "outgoing", "incoming") or type(include_history) is not bool:
+            raise ValueError("Expected a traversal direction and a Boolean history option.")
+        if not isinstance(ref, Ref) or ref.kind not in ("source", "entity", "assertion"):
+            raise ValueError("Traversal starts at a source, entity or assertion reference.")
+        for value, maximum in ((depth, 4), (limit, MAX_REFERENCES), (fanout, MAX_REFERENCES)):
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise Bounds("Traversal depth, result count or fan-out exceeds the experimental bounds.")
+
+        snapshot = self._snapshot(principal)
+        if not snapshot.allowed(scope, "read"):
+            raise Unavailable("Requested material is unavailable.")
+        origin = snapshot.closure(ref)[ref]
+        if not include_history and not snapshot.is_current(ref, origin):
+            raise Unavailable("Requested material is unavailable.")
+        edges = self._related_edges(snapshot, scope, direction, relation, include_history)
+        seen, pending, found = {ref}, deque([(ref, ())]), []
+        while pending and len(found) < limit:
+            origin, path = pending.popleft()
+            neighbours = sorted(edges.get(origin, ()), key=lambda edge: (edge[0].data(), edge[1].data()))
+            added = 0
+            for target, assertion, label in neighbours:
+                if target in seen:
+                    continue
+                seen.add(target)
+                hop = {"from": origin.data(), "to": target.data(),
+                       "assertion": assertion.data(), "relation": label}
+                reached = (*path, hop)
+                found.append({"ref": target.data(), "path": list(reached)})
+                added += 1
+                if len(reached) < depth:
+                    pending.append((target, reached))
+                if added == fanout or len(found) == limit:
+                    break
+        return tuple(found)
+
+    @staticmethod
+    def _related_edges(snapshot: _Snapshot, scope, direction, relation, include_history):
+        edges = defaultdict(list)
+        for versions in snapshot.state["entries"].get("assertion", {}).values():
+            for entry in versions if include_history else versions[-1:]:
+                label = entry["relation"]
+                if entry["scope"] != scope or entry["status"] != "active" or (relation and label != relation):
+                    continue
+                assertion = Ref(*entry["ref"])
+                try:
+                    closure = snapshot.closure(assertion)
+                except Unavailable:
+                    continue
+                if not include_history and any(
+                    item.kind != "contract" and not snapshot.is_current(item, record)
+                    for item, record in closure.items()
+                ):
+                    continue
+                subject, target = Ref(*entry["subject"]), Ref(*entry["object"])
+                directed = [(subject, target), (assertion, subject), (assertion, target)]
+                directed.extend(
+                    (Ref(*ground["ref"]), assertion)
+                    for group in entry["ground_groups"] for ground in group
+                )
+                for left, right in directed:
+                    if direction != "incoming":
+                        edges[left].append((right, assertion, label))
+                    if direction != "outgoing":
+                        edges[right].append((left, assertion, label))
+        return edges
 
     def read_span(self, principal: str, span: Span) -> dict:
         record = self._snapshot(principal).closure(span.source)[span.source]
