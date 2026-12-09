@@ -16,8 +16,8 @@ published the new segment is unreferenced, so an interrupted commit leaves the
 previous revision intact. Segments never change after publication, so a
 reader holding manifest N sees revision N while later commits are published.
 
-``checkpoint`` gathers the latest version of every key and the exact closure
-of every active selection into one segment and repoints the index. It does not
+``checkpoint`` gathers the exact closure of every active selection into one
+segment and repoints the index. It does not
 change the logical revision and deletes nothing.
 
 Experimental and noncanonical: not part of consumer API v1, no automatic
@@ -26,6 +26,7 @@ migration, no deletion.
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import os
@@ -34,16 +35,19 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from .semantic_store import FORMAT as SNAPSHOT_FORMAT
-from .semantic_store import MAX_STATE_BYTES, Bounds, Conflict, empty_state
+from .semantic_store import MAX_STATE_BYTES, Bounds, Conflict
 
-FORMAT = "tirzah-semantic-segmented-experiment-v1"
+FORMAT = "tirzah-semantic-segmented-experiment-v2"
+COMPATIBLE_FORMATS = {"tirzah-semantic-segmented-experiment-v1", FORMAT}
 SEGMENT_FORMAT = "tirzah-semantic-segment-experiment-v1"
+PAGE_FORMAT = "tirzah-semantic-page-experiment-v1"
 MAX_MANIFEST_BYTES = MAX_STATE_BYTES
 MAX_SEGMENT_BYTES = MAX_STATE_BYTES
+PAGE_SIZE = 128
 HEADER = ("revision", "administrator", "grants", "contracts", "selections")
 
 
-def _dump(value: dict, limit: int, what: str) -> bytes:
+def _dump(value, limit: int, what: str) -> bytes:
     payload = (
         json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
     ).encode("utf-8")
@@ -52,18 +56,98 @@ def _dump(value: dict, limit: int, what: str) -> bytes:
     return payload
 
 
-def _load(payload: bytes, limit: int, expected_format: str, what: str) -> dict:
+def _load(payload: bytes, limit: int, expected_format, what: str) -> dict:
     if len(payload) > limit:
         raise Bounds(f"Experiment {what} exceeds its limit.")
     value = json.loads(payload)
-    if not isinstance(value, dict) or value.get("format") != expected_format:
+    formats = expected_format if isinstance(expected_format, (set, frozenset)) else {expected_format}
+    if not isinstance(value, dict) or value.get("format") not in formats:
         raise ValueError(f"Unrecognised semantic experiment {what}.")
     return value
 
 
+def _paged(items: list) -> dict:
+    return {"pages": [], "tail": list(items)}
+
+
 def empty_manifest() -> dict:
-    header = {name: empty_state()[name] for name in HEADER}
-    return {"format": FORMAT, "generation": 0, **header, "index": {}, "segments": []}
+    return {
+        "format": FORMAT,
+        "generation": 0,
+        "revision": 0,
+        "administrator": None,
+        "grants": {},
+        "contracts": {},
+        "selections": {},
+        "index": {},
+        "segments": _paged([]),
+    }
+
+
+def _normalise(manifest: dict) -> dict:
+    """Present a v1 manifest (inline lists) in the v2 paged shape."""
+    if manifest["format"] == FORMAT:
+        return manifest
+    return {
+        **manifest,
+        "format": FORMAT,
+        "index": {kind: {key: _paged(v) for key, v in keys.items()} for kind, keys in manifest["index"].items()},
+        "selections": {scope: _paged(v) for scope, v in manifest["selections"].items()},
+        "segments": _paged(manifest["segments"]),
+    }
+
+
+# --- Paged immutable sequences -----------------------------------------------
+
+
+class _Paged(Sequence):
+    """A sequence held as immutable full pages plus a short tail in the manifest.
+
+    ``pages`` entries are ``[name, count, *bounds]``. Pages are decoded on demand
+    and cached for the life of one loaded state. Appends are kept separately until
+    the store publishes them.
+    """
+
+    def __init__(self, paged: dict, read_page):
+        self._pages = paged["pages"]
+        self._tail = paged["tail"]
+        self._read = read_page
+        self._starts = []
+        total = 0
+        for page in self._pages:
+            self._starts.append(total)
+            total += page[1]
+        self._paged_count = total
+        self._cache: dict[int, list] = {}
+        self.new: list = []
+
+    def __len__(self) -> int:
+        return self._paged_count + len(self._tail) + len(self.new)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(len(self)))]
+        if index < 0:
+            index += len(self)
+        if not 0 <= index < len(self):
+            raise IndexError(index)
+        if index >= self._paged_count:
+            index -= self._paged_count
+            return self._tail[index] if index < len(self._tail) else self.new[index - len(self._tail)]
+        number = bisect.bisect_right(self._starts, index) - 1
+        if number not in self._cache:
+            self._cache[number] = self._read(self._pages[number][0])
+        return self._cache[number][index - self._starts[number]]
+
+    def __eq__(self, other):
+        if isinstance(other, Sequence) and not isinstance(other, (str, bytes)):
+            return list(self) == list(other)
+        return NotImplemented
+
+    __hash__ = None
+
+    def append(self, item) -> None:
+        self.new.append(item)
 
 
 # --- Lazy entries presented to the engine ------------------------------------
@@ -72,7 +156,7 @@ def empty_manifest() -> dict:
 class _Versions(Sequence):
     """Versions of one key; earlier versions are decoded from segments on demand."""
 
-    def __init__(self, entries: _Entries, kind: str, key: str, located: list[int]):
+    def __init__(self, entries: _Entries, kind: str, key: str, located: Sequence):
         self._entries = entries
         self._kind = kind
         self._key = key
@@ -108,7 +192,7 @@ class _Versions(Sequence):
 
 
 class _Kind(Mapping):
-    def __init__(self, entries: _Entries, kind: str, index: dict[str, list[int]]):
+    def __init__(self, entries: _Entries, kind: str, index: dict[str, dict]):
         self._entries = entries
         self._kind = kind
         self._index = index
@@ -118,7 +202,8 @@ class _Kind(Mapping):
         if key not in self._versions:
             if key not in self._index:
                 raise KeyError(key)
-            self._versions[key] = _Versions(self._entries, self._kind, key, self._index[key])
+            located = _Paged(self._index[key], self._entries.read_page)
+            self._versions[key] = _Versions(self._entries, self._kind, key, located)
         return self._versions[key]
 
     def __iter__(self):
@@ -134,12 +219,13 @@ class _Kind(Mapping):
 
 
 class _Entries(Mapping):
-    """The engine's ``state["entries"]`` view over a manifest index."""
+    """The engine's ``state["entries"]`` view over a paged manifest index."""
 
-    def __init__(self, index: dict, segment_names: list[str], read_segment):
+    def __init__(self, index: dict, segment_names: Sequence, read_segment, read_page):
         self._index = index
         self._names = segment_names
         self._read = read_segment
+        self.read_page = read_page
         self._cache: dict[int, dict] = {}
         self._kinds: dict[str, _Kind] = {}
         self.touched: list[_Versions] = []
@@ -182,7 +268,9 @@ class _Entries(Mapping):
 def materialise(state: dict) -> dict:
     """Return an ordinary whole-snapshot state with every retained version decoded."""
     entries = {kind: {key: list(versions) for key, versions in keys.items()} for kind, keys in state["entries"].items()}
-    return {"format": SNAPSHOT_FORMAT, **{name: state[name] for name in HEADER}, "entries": entries}
+    header = {name: state[name] for name in HEADER}
+    header["selections"] = {scope: list(history) for scope, history in state["selections"].items()}
+    return {"format": SNAPSHOT_FORMAT, **header, "entries": entries}
 
 
 # --- Shared manifest logic -----------------------------------------------------
@@ -190,31 +278,76 @@ def materialise(state: dict) -> dict:
 
 class _SegmentedBase:
     def _state(self, manifest: dict) -> dict:
-        # Each load parses a fresh manifest, so the header can be handed over directly.
-        header = {name: manifest[name] for name in HEADER}
-        entries = _Entries(manifest["index"], manifest["segments"], self._read_segment)
-        return {"format": SNAPSHOT_FORMAT, **header, "entries": entries, "_generation": manifest["generation"]}
+        manifest = _normalise(manifest)
+        segments = _Paged(manifest["segments"], self._read_page)
+        entries = _Entries(manifest["index"], segments, self._read_segment, self._read_page)
+        selections = {scope: _Paged(paged, self._read_page) for scope, paged in manifest["selections"].items()}
+        return {
+            "format": SNAPSHOT_FORMAT,
+            "revision": manifest["revision"],
+            "administrator": manifest["administrator"],
+            "grants": manifest["grants"],
+            "contracts": manifest["contracts"],
+            "selections": selections,
+            "entries": entries,
+            "_generation": manifest["generation"],
+        }
 
     def load(self) -> dict:
         return self._state(self._read_manifest())
 
+    def _page_out(self, paged: dict, extra: list, bounds=None) -> dict:
+        """Append items; move each full tail of PAGE_SIZE items into an immutable page."""
+        pages = [list(page) for page in paged["pages"]]
+        tail = [*paged["tail"], *extra]
+        while len(tail) >= PAGE_SIZE:
+            chunk, tail = tail[:PAGE_SIZE], tail[PAGE_SIZE:]
+            payload = _dump({"format": PAGE_FORMAT, "items": chunk}, MAX_SEGMENT_BYTES, "page")
+            name = hashlib.sha256(payload).hexdigest()
+            self._write_page(name, payload)
+            pages.append([name, len(chunk), *(bounds(chunk) if bounds else ())])
+        return {"pages": pages, "tail": tail}
+
+    def _repage(self, items: list, bounds=None) -> dict:
+        return self._page_out({"pages": [], "tail": []}, items, bounds)
+
+    def _read_page(self, name: str) -> list:
+        return self._load_page(name)["items"]
+
     def _next_manifest(self, current: dict, state: dict, segment_name: str | None, records: dict) -> dict:
-        index = json.loads(json.dumps(current["index"]))
-        segments = list(current["segments"])
+        current = _normalise(current)
+        index = {kind: dict(keys) for kind, keys in current["index"].items()}
+        segments = current["segments"]
         if segment_name is not None:
-            number = len(segments)
-            segments.append(segment_name)
+            number = segments_total(segments)
+            segments = self._page_out(segments, [segment_name])
             for kind, keys in records.items():
                 for key, versions in keys.items():
-                    located = index.setdefault(kind, {}).setdefault(key, [])
-                    if len(located) + 1 != min(int(version) for version in versions):
+                    located = index.setdefault(kind, {}).get(key, _paged([]))
+                    if segments_total(located) + 1 != min(int(version) for version in versions):
                         raise Conflict("The store revision changed.")
-                    located.extend(number for _ in versions)
-        header = {name: state[name] for name in HEADER}
+                    index[kind][key] = self._page_out(located, [number] * len(versions))
+        selections = dict(current["selections"])
+        for scope, history in state["selections"].items():
+            added = (
+                history.new
+                if isinstance(history, _Paged)
+                else list(history)[segments_total(selections.get(scope, _paged([]))) :]
+            )
+            if added:
+                selections[scope] = self._page_out(
+                    selections.get(scope, _paged([])),
+                    added,
+                    lambda chunk: (chunk[0]["at_revision"], chunk[-1]["at_revision"]),
+                )
         return {
             "format": FORMAT,
             "generation": current["generation"] + 1,
-            **header,
+            "revision": state["revision"],
+            "administrator": state["administrator"],
+            "grants": state["grants"],
+            "contracts": state["contracts"],
+            "selections": selections,
             "index": index,
             "segments": segments,
         }
@@ -254,7 +387,7 @@ class _SegmentedBase:
             self._write_segment(name, payload)
 
         def build(current: dict) -> dict:
-            if current["revision"] != 0 or current["segments"]:
+            if current["revision"] != 0 or segments_total(_normalise(current)["segments"]):
                 raise Conflict("Import requires an empty segmented store.")
             return self._next_manifest(current, snapshot, name, records)
 
@@ -265,17 +398,15 @@ class _SegmentedBase:
         return materialise(self.load())
 
     def checkpoint(self) -> dict:
-        """Gather current records and active closures into one segment. Returns counts."""
-        manifest = self._read_manifest()
+        """Gather the exact closures of active selections into one segment. Returns counts."""
+        manifest = _normalise(self._read_manifest())
         state = self._state(manifest)
         entries: _Entries = state["entries"]
+        # Only the exact closures of active selections: what a current view reads.
         chosen: dict = {}
-        for kind, keys in manifest["index"].items():
-            for key, located in keys.items():
-                chosen.setdefault(kind, {}).setdefault(key, set()).add(len(located))
         pending = []
-        for history in manifest["selections"].values():
-            if history:
+        for history in state["selections"].values():
+            if len(history):
                 pending.append(tuple(history[-1]["mapping"]))
         seen = set()
         while pending:
@@ -290,6 +421,8 @@ class _SegmentedBase:
                 pending += [tuple(ground["ref"]) for group in record["ground_groups"] for ground in group]
             elif kind == "mapping":
                 pending += [tuple(item) for item in record["assertions"]]
+            elif kind == "work" and record.get("trigger"):
+                pending.append(tuple(record["trigger"]))
         records = {
             kind: {
                 key: {str(version): entries[kind][key][version - 1] for version in sorted(versions)}
@@ -301,23 +434,30 @@ class _SegmentedBase:
         self._write_segment(name, payload)
 
         def build(current: dict) -> dict:
+            current = _normalise(current)
             if current["generation"] != manifest["generation"]:
                 raise Conflict("The store changed during the checkpoint.")
-            index = json.loads(json.dumps(current["index"]))
-            number = len(current["segments"])
+            number = segments_total(current["segments"])
+            index = {kind: dict(keys) for kind, keys in current["index"].items()}
             for kind, keys in records.items():
                 for key, versions in keys.items():
+                    located = list(_Paged(index[kind][key], self._read_page))
                     for version in versions:
-                        index[kind][key][int(version) - 1] = number
+                        located[int(version) - 1] = number
+                    index[kind][key] = self._repage(located)
             return {
                 **current,
                 "generation": current["generation"] + 1,
                 "index": index,
-                "segments": [*current["segments"], name],
+                "segments": self._page_out(current["segments"], [name]),
             }
 
         self._publish(manifest["revision"], build)
         return {"records": sum(len(v) for keys in records.values() for v in keys.values()), "bytes": len(payload)}
+
+
+def segments_total(paged: dict) -> int:
+    return sum(page[1] for page in paged["pages"]) + len(paged["tail"])
 
 
 # --- JSON ----------------------------------------------------------------------
@@ -347,19 +487,21 @@ def _write_atomic(path: Path, payload: bytes) -> None:
 
 
 class SegmentedJsonStore(_SegmentedBase):
-    """Offline directory: ``manifest.json`` plus immutable ``segments/<sha256>.json``."""
+    """Offline directory: ``manifest.json``, immutable ``segments/`` and ``pages/`` by SHA-256."""
 
     def __init__(self, directory: Path):
         self.directory = Path(directory)
         self.segments = self.directory / "segments"
         self.segments.mkdir(parents=True, exist_ok=True)
+        self.pages = self.directory / "pages"
+        self.pages.mkdir(parents=True, exist_ok=True)
         self.manifest_path = self.directory / "manifest.json"
         self.lock_path = self.directory / "manifest.json.lock"
 
     def _read_manifest(self) -> dict:
         try:
             with self.manifest_path.open("rb") as handle:
-                return _load(handle.read(MAX_MANIFEST_BYTES + 1), MAX_MANIFEST_BYTES, FORMAT, "manifest")
+                return _load(handle.read(MAX_MANIFEST_BYTES + 1), MAX_MANIFEST_BYTES, COMPATIBLE_FORMATS, "manifest")
         except FileNotFoundError:
             return empty_manifest()
 
@@ -370,6 +512,15 @@ class SegmentedJsonStore(_SegmentedBase):
 
     def _write_segment(self, name: str, payload: bytes) -> None:
         path = self.segments / f"{name}.json"
+        if not path.exists():
+            _write_atomic(path, payload)
+
+    def _load_page(self, name: str) -> dict:
+        with (self.pages / f"{name}.json").open("rb") as handle:
+            return _load(handle.read(MAX_SEGMENT_BYTES + 1), MAX_SEGMENT_BYTES, PAGE_FORMAT, "page")
+
+    def _write_page(self, name: str, payload: bytes) -> None:
+        path = self.pages / f"{name}.json"
         if not path.exists():
             _write_atomic(path, payload)
 
@@ -385,10 +536,13 @@ class SegmentedJsonStore(_SegmentedBase):
 
     def bytes_on_disk(self) -> dict:
         segment_files = list(self.segments.glob("*.json"))
+        page_files = list(self.pages.glob("*.json"))
         return {
             "manifest": self.manifest_path.stat().st_size if self.manifest_path.exists() else 0,
             "segments": sum(path.stat().st_size for path in segment_files),
             "segment_count": len(segment_files),
+            "pages": sum(path.stat().st_size for path in page_files),
+            "page_count": len(page_files),
         }
 
 
@@ -428,7 +582,7 @@ class SegmentedMongoStore(_SegmentedBase):
         current = self.collection.find_one({"_id": self.namespace})
         if current is None:
             raise ValueError("The semantic experiment manifest is unavailable.")
-        manifest = _load(current["payload"].encode("utf-8"), MAX_MANIFEST_BYTES, FORMAT, "manifest")
+        manifest = _load(current["payload"].encode("utf-8"), MAX_MANIFEST_BYTES, COMPATIBLE_FORMATS, "manifest")
         if (manifest["revision"], manifest["generation"]) != (current["revision"], current["generation"]):
             raise ValueError("The semantic experiment manifest is inconsistent.")
         return manifest
@@ -442,6 +596,19 @@ class SegmentedMongoStore(_SegmentedBase):
     def _write_segment(self, name: str, payload: bytes) -> None:
         self.collection.update_one(
             {"_id": f"{self.namespace}:segment:{name}"},
+            {"$setOnInsert": {"payload": payload.decode("utf-8")}},
+            upsert=True,
+        )
+
+    def _load_page(self, name: str) -> dict:
+        found = self.collection.find_one({"_id": f"{self.namespace}:page:{name}"})
+        if found is None:
+            raise ValueError("A published index page is missing.")
+        return _load(found["payload"].encode("utf-8"), MAX_SEGMENT_BYTES, PAGE_FORMAT, "page")
+
+    def _write_page(self, name: str, payload: bytes) -> None:
+        self.collection.update_one(
+            {"_id": f"{self.namespace}:page:{name}"},
             {"$setOnInsert": {"payload": payload.decode("utf-8")}},
             upsert=True,
         )
@@ -470,8 +637,11 @@ class SegmentedMongoStore(_SegmentedBase):
     def bytes_on_disk(self) -> dict:
         manifest = self.collection.find_one({"_id": self.namespace})
         segments = list(self.collection.find({"_id": {"$regex": f"^{self.namespace}:segment:"}}, {"payload": 1}))
+        pages = list(self.collection.find({"_id": {"$regex": f"^{self.namespace}:page:"}}, {"payload": 1}))
         return {
             "manifest": len(manifest["payload"].encode("utf-8")) if manifest else 0,
             "segments": sum(len(doc["payload"].encode("utf-8")) for doc in segments),
             "segment_count": len(segments),
+            "pages": sum(len(doc["payload"].encode("utf-8")) for doc in pages),
+            "page_count": len(pages),
         }

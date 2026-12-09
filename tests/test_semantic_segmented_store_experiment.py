@@ -13,6 +13,7 @@ import json
 
 import pytest
 
+from tirzah.experimental import segmented_store
 from tirzah.experimental.segmented_store import SegmentedJsonStore, SegmentedMongoStore
 from tirzah.experimental.semantic_engine import Denied, Ref, Span, Unavailable
 from tirzah.experimental.semantic_store import JsonStore
@@ -204,7 +205,8 @@ def test_missing_segment_fails_instead_of_returning_a_partial_view(backend):
     refs = seed(service, include_denied=False)
     _grow_history(service, refs, 2)
     store = factory()
-    first_segment = store._read_manifest()["segments"][0]
+    paged = segmented_store._normalise(store._read_manifest())["segments"]
+    first_segment = segmented_store._Paged(paged, store._read_page)[0]
     if isinstance(store, SegmentedJsonStore):
         (store.segments / f"{first_segment}.json").unlink()
         expected_error = FileNotFoundError
@@ -233,3 +235,163 @@ def test_reversible_migration_reproduces_every_historical_view(backend, tmp_path
     # Import refuses a populated store rather than merging histories.
     with pytest.raises(baseline.Conflict):
         factory().import_snapshot(snapshot)
+
+
+# --- Paged index (M1 P1) ---------------------------------------------------------
+
+
+def _paired(factory, tmp_path, generations):
+    """Apply the same operations to the segmented store and a whole-snapshot reference."""
+    segmented = engine(factory)
+    reference = engine(lambda: JsonStore(tmp_path / "reference.json"))
+    for service in (segmented, reference):
+        refs = seed(service, include_denied=False)
+        _grow_history(service, refs, generations)
+    return segmented, reference
+
+
+def test_paged_index_matches_whole_snapshot_views(backend, tmp_path, monkeypatch):
+    factory, config = backend
+    _segmented_only(config)
+    monkeypatch.setattr(segmented_store, "PAGE_SIZE", 4)
+    segmented, reference = _paired(factory, tmp_path, 14)
+    sizes = factory().bytes_on_disk()
+    assert sizes["page_count"] > 0
+    expected = {principal: _every_view(reference, principal) for principal in (READER, AUDITOR)}
+    for service in (segmented, engine(factory)):
+        assert {principal: _every_view(service, principal) for principal in (READER, AUDITOR)} == expected
+    assert factory().export_snapshot() == reference.store.load()
+    factory().checkpoint()
+    assert {principal: _every_view(engine(factory), principal) for principal in (READER, AUDITOR)} == expected
+    assert factory().export_snapshot() == reference.store.load()
+    # Discovery and history lookups work across page boundaries.
+    assert engine(factory).latest(READER, WORK, "assertion", "history-ground").revision == 14
+
+
+def test_interruption_after_pages_are_written_before_publication(backend, tmp_path, monkeypatch):
+    factory, config = backend
+    _segmented_only(config)
+    monkeypatch.setattr(segmented_store, "PAGE_SIZE", 4)
+    service, _ = _paired(factory, tmp_path, 3)
+    revision = service.store.load()["revision"]
+    expected = _every_view(service)
+    before = factory().bytes_on_disk()
+    killed = baseline._process(
+        config,
+        """
+import os
+import tirzah.experimental.segmented_store as segmented_store
+segmented_store.PAGE_SIZE = 4
+write_page = store._write_page
+def write_then_exit(*args):
+    write_page(*args)
+    os._exit(75)
+store._write_page = write_then_exit
+from tirzah.experimental.semantic_engine import Ref, Span
+with svc.edit("fixture-writer", svc.revision("fixture-writer", "work")) as tx:
+    prior = None
+    for number in range(4):
+        # Four revisions of one key fill one index page in this commit.
+        prior = tx.source("page-probe", "work", f"Revision {number} fills an index page.", prior=prior)
+""",
+    )
+    assert killed.returncode == 75, killed.stderr
+    after = factory().bytes_on_disk()
+    assert after["page_count"] > before["page_count"]
+    assert after["manifest"] == before["manifest"]
+    reopened = engine(factory)
+    assert reopened.store.load()["revision"] == revision
+    assert _every_view(reopened) == expected
+
+
+def test_v1_manifest_still_loads_and_upgrades_on_commit(backend, tmp_path):
+    factory, config = backend
+    _segmented_only(config)
+    service, reference = _paired(factory, tmp_path, 3)
+    store = factory()
+    manifest = segmented_store._normalise(store._read_manifest())
+    assert not manifest["segments"]["pages"]
+
+    def flatten(paged):
+        return paged["tail"]
+
+    v1 = {
+        **manifest,
+        "format": "tirzah-semantic-segmented-experiment-v1",
+        "index": {kind: {key: flatten(p) for key, p in keys.items()} for kind, keys in manifest["index"].items()},
+        "selections": {scope: flatten(p) for scope, p in manifest["selections"].items()},
+        "segments": flatten(manifest["segments"]),
+    }
+    store._publish(manifest["revision"], lambda current: {**v1, "generation": current["generation"] + 1})
+    assert store._read_manifest()["format"].endswith("-v1")
+    assert _every_view(engine(factory)) == _every_view(reference)
+    with edit(engine(factory), WRITER) as tx:
+        tx.source("after-upgrade", WORK, "Written through a v1 manifest.")
+    assert factory()._read_manifest()["format"].endswith("-v2")
+    assert engine(factory).read(READER, Ref("source", "after-upgrade", 1))["text"].startswith("Written")
+
+
+# --- Opt-in scattered-graph measurement ------------------------------------------
+
+
+@pytest.mark.skipif(
+    not __import__("os").environ.get("TIRZAH_SCATTERED_BENCHMARK"),
+    reason="set TIRZAH_SCATTERED_BENCHMARK=1 to measure scattered-graph reads",
+)
+def test_scattered_graph_costs(backend):
+    """A view whose 32 roots were written in separate commits among unrelated history."""
+    import time
+    import tracemalloc
+    from statistics import median
+
+    factory, config = backend
+    fillers = int(__import__("os").environ.get("TIRZAH_SCATTERED_FILLERS", "24"))
+    service = engine(factory)
+    refs = seed(service, include_denied=False)
+    roots, write_times = [], []
+    for index in range(32):
+        for filler in range(fillers):
+            with edit(service, WRITER) as tx:
+                tx.source(f"filler-{index}-{filler}", OTHER, "Unrelated history between graph writes.")
+        started = time.perf_counter()
+        with edit(service, WRITER) as tx:
+            evidence = tx.source(f"evidence-{index}", WORK, f"Observation {index} was recorded.")
+            roots.append(
+                tx.assertion(
+                    f"scattered-{index}",
+                    WORK,
+                    "supports",
+                    refs["signal"],
+                    refs["recovery"],
+                    ((Span(evidence, 0, 11),),),
+                )
+            )
+        write_times.append((time.perf_counter() - started) * 1000)
+    with edit(service, WRITER) as tx:
+        tx.select(WORK, tx.mapping("scattered", WORK, tuple(roots)))
+
+    def measure(label):
+        reads = []
+        for _ in range(12):
+            started = time.perf_counter()
+            view = service.active(READER, WORK)
+            reads.append((time.perf_counter() - started) * 1000)
+        assert view["status"] == "complete" and len(view["assertions"]) == 32
+        started = time.perf_counter()
+        engine(factory).active(READER, WORK)
+        reopen = (time.perf_counter() - started) * 1000
+        tracemalloc.start()
+        service.active(READER, WORK)
+        peak = tracemalloc.get_traced_memory()[1] / 1024
+        tracemalloc.stop()
+        print(
+            f"| {baseline._backend_name(config)}{label} | {service.store.load()['revision']} | "
+            f"{baseline._persisted_bytes(service.store)} | {median(write_times):.2f} | {median(reads):.2f} | "
+            f"{reopen:.2f} | {peak:.0f} |"
+        )
+
+    print()
+    measure("")
+    if hasattr(service.store, "checkpoint"):
+        factory().checkpoint()
+        measure(" + checkpoint")

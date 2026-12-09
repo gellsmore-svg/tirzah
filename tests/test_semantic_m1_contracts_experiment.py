@@ -469,3 +469,26 @@ def test_work_payloads_are_bounded_plain_json(backend):
             with _edit(service, HOST) as t:
                 t.work("bad", CUV, payload)
     assert json.dumps(service.page_latest(HOST, CUV, "work")) == json.dumps({"refs": [], "next": None})
+
+
+# --- Pinned consumer example on every backend ------------------------------------
+
+EXPECTED_EXAMPLE = {
+    "speaker": {"attested_by": "m1-host", "speaker": "participant-a"},
+    "unit_history": ["verified: drill passed", "verified: service recovered"],
+    "gate_relies_on": ["entity", "verified-recovery", 1],
+    "duplicate_receipt": {"same_ref": True, "store_revision_unchanged": True},
+    "pending_discovered": [["work", "reconsider-verified-recovery-2", 1]],
+    "stale_result": "conflict",
+    "work_result": {"basis": "same meaning", "outcome": "no-change"},
+    "pending_after": [],
+    "outsider_cross_model_link": "unavailable",
+}
+
+
+def test_m1_consumer_example_on_every_backend(backend):
+    from tirzah.experimental import consumer_m1_example as example
+
+    factory, _ = backend
+    result = example.exercise(lambda: SemanticEngine(factory(), example.ADMIN, clock=example.fixed_clock))
+    assert {key: result[key] for key in EXPECTED_EXAMPLE} == EXPECTED_EXAMPLE

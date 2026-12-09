@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import time
+import tracemalloc
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -139,7 +140,7 @@ def _backend_name(config) -> str:
 def _persisted_bytes(store) -> int:
     if hasattr(store, "bytes_on_disk"):
         sizes = store.bytes_on_disk()
-        return sizes["manifest"] + sizes["segments"]
+        return sizes["manifest"] + sizes["segments"] + sizes.get("pages", 0)
     return len(semantic_store.encode(store.load()))
 
 
@@ -692,11 +693,17 @@ def _measure_history(service, backend_name, generation, evidence, first_revision
         _assert_history_view(current, generation, evidence[(generation - 1) % len(evidence)])
         _assert_history_view(historical, 1, evidence[0])
 
+    tracemalloc.start()
+    service.active(READER, WORK)
+    peak_kib = tracemalloc.get_traced_memory()[1] / 1024
+    tracemalloc.stop()
     size = _persisted_bytes(service.store)
-    split = ""
+    split = f" peak read memory {peak_kib:.0f} KiB"
     if hasattr(service.store, "bytes_on_disk"):
         parts = service.store.bytes_on_disk()
-        split = f" (manifest {parts['manifest']}, {parts['segment_count']} segments)"
+        split += (
+            f" (manifest {parts['manifest']}, {parts['segment_count']} segments, {parts.get('page_count', 0)} pages)"
+        )
     print(
         f"{backend_name} {generation} history changes, {size} bytes{split}, median ms "
         f"write {median(write_times) / 1e6:.2f}, current {median(current_reads) / 1e6:.2f}, "
