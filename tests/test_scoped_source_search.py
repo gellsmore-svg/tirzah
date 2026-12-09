@@ -44,3 +44,28 @@ def test_ranking_ignores_other_minds_and_substrings(tmp_path):
         tx.source("adjacent", "other", "The verified recovery is witnessed.")
     hits = db.search_sources("reader", "mind", "Verified recovery", limit=2)
     assert [hit.source.key for hit in hits] == ["more", "less"]
+
+
+def test_claim_recovery_after_reopen_checks_owner_and_cas(tmp_path):
+    database = tmp_path / "recovery.json"
+    db = open_json(database, administrator="host")
+    with db.edit("host", db.revision("host", "mind")) as tx:
+        tx.grant("worker", "mind", {"read", "write"})
+        tx.grant("other", "mind", {"read", "write"})
+        pending = tx.work("entry", "mind", {"intent": "review"})
+    with db.edit("worker", db.revision("worker", "mind")) as tx:
+        claimed = tx.claim(pending)
+    db = open_json(database, administrator="host")
+    with pytest.raises(Conflict):
+        with db.edit("other", db.revision("other", "mind")) as tx:
+            tx.release(claimed, "not authorised to take that claim")
+    with db.edit("host", db.revision("host", "mind")) as tx:
+        released = tx.release(claimed, "recovered after interruption")
+    with db.edit("other", db.revision("other", "mind")) as tx:
+        next_claim = tx.claim(released)
+    with pytest.raises(Conflict):
+        with db.edit("worker", db.revision("worker", "mind")) as tx:
+            tx.complete(claimed, {"outcome": "stale"})
+    with db.edit("other", db.revision("other", "mind")) as tx:
+        done = tx.complete(next_claim, {"outcome": "no-change"})
+    assert db.read("worker", done)["attempt"] == 2

@@ -651,12 +651,21 @@ class Transaction(_Snapshot):
                 raise Conflict("A revision the result relied on is no longer current.")
         return self._work_transition(ref, {"claimed"}, status="done", result=_bounded_json(result, "work result"))
 
+    def _require_claim_holder(self, ref: Ref) -> None:
+        if ref.kind != "work":
+            raise ValueError("Expected a work revision.")
+        claim = self.closure(ref)[ref]
+        if self.principal not in (claim["claimed_by"], self.administrator):
+            raise Conflict("Only the claim holder or the administrator can release or fail this work.")
+
     def release(self, ref: Ref, reason: str) -> Ref:
-        """Return claimed work to pending explicitly (for example after an interrupted attempt)."""
+        """Return claimed work to pending after an explicit holder or admin decision."""
+        self._require_claim_holder(ref)
         return self._work_transition(ref, {"claimed"}, status="pending", claimed_by=None, reason=_text(reason))
 
     def fail(self, ref: Ref, reason: str) -> Ref:
-        """Record a terminal failure. Only an explicit retry makes it pending again."""
+        """Record failure as the claim holder or administrator."""
+        self._require_claim_holder(ref)
         return self._work_transition(ref, {"claimed"}, status="failed", reason=_text(reason))
 
     def retry(self, ref: Ref) -> Ref:
