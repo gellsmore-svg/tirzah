@@ -1,6 +1,6 @@
 # Current execution direction — 9 December 2026
 
-M1: persistent cognitive continuity. Read root `BUILD-NEXT.md` (first CURRENT NEXT TRANCHE) and execute its bounded implementation and acceptance criteria from the latest active branch. Prior routing below is historical where superseded. Preserve work; no reset/force-push. Use your own authorised frontier LLM, maintain IOMR via reviewed SCL, commit/push runnable code/tests/evidence; no fabricated approval.
+M1: persistent cognitive continuity. Fetch and base work on latest `origin/design/semantic-engine-iomr` ([PR #88](https://github.com/gellsmore-svg/tirzah/pull/88)); do not implement the tranche on main. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/tirzah/blob/design/semantic-engine-iomr/BUILD-NEXT.md) (first CURRENT NEXT TRANCHE) and execute its bounded implementation and acceptance criteria. Preserve work; no reset/force-push. Earlier routing below is historical where superseded. Keep existing governance constraints, use your own authorised frontier model, maintain IOMR via reviewed SCL, commit/push runnable code/tests/evidence, no fabricated approval.
 
 ---
 
