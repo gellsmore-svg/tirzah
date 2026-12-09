@@ -1,0 +1,8 @@
+{
+  "metamodel": "iomr-evolved",
+  "metamodelVersion": "2.1.0",
+  "model": "knowledge",
+  "model_id": "tirzah-semantic-engine",
+  "sources": [],
+  "expect": []
+}
