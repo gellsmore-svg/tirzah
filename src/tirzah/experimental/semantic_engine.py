@@ -818,6 +818,42 @@ class SemanticEngine:
             return {}
         return snapshot.state["entries"].get(kind, {})
 
+    def search_sources(
+        self, principal: str, scope: str, query: str, *, limit: int = 5,
+    ) -> tuple[Span, ...]:
+        """Rank current sources in one authorised snapshot by exact token overlap.
+
+        Returns at most five by default, with one bounded exact excerpt per source.
+        This is candidate discovery. Consumers still verify current scope and
+        evidence before using the returned references.
+        """
+        _token(scope)
+        if type(limit) is not int or not 1 <= limit <= MAX_REFERENCES:
+            raise Bounds("Discovery limit exceeds the experimental bounds.")
+        if not isinstance(query, str) or len(query) > 1024:
+            raise ValueError("Search requires a text query of at most 1024 characters.")
+        words = re.compile(r"[^\W_]+")
+        terms = {word.casefold() for word in words.findall(query) if len(word) >= 3}
+        if not terms:
+            return ()
+        snapshot = self._snapshot(principal)
+        matches = []
+        for versions in self._discoverable(snapshot, scope, "source").values():
+            source = versions[-1]
+            if source["scope"] != scope:
+                continue
+            ref = Ref(*source["ref"])
+            text = snapshot.closure(ref)[ref]["text"]
+            relevant = [m for m in words.finditer(text) if m.group().casefold() in terms]
+            if relevant:
+                first = relevant[0].start()
+                start = max(0, first - 60)
+                excerpt = Span(ref, start, min(len(text), start + 280))
+                score = len({m.group().casefold() for m in relevant})
+                matches.append((-score, ref.key, excerpt))
+        matches.sort()
+        return tuple(candidate for _, _, candidate in matches[:limit])
+
     def read_span(self, principal: str, span: Span) -> dict:
         record = self._snapshot(principal).closure(span.source)[span.source]
         if span.end > len(record["text"]):
