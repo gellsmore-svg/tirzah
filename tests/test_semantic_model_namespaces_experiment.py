@@ -190,7 +190,7 @@ def test_cross_model_denial_is_indistinguishable_from_absence(backend):
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="GAP: entity types are bare tokens; a rule's 'unit' matches any scope's 'unit' by name",
+    reason="v1 legacy contracts match type tokens by name; strict pinned contracts close this (test_semantic_m1_contracts_experiment)",
 )
 def test_type_names_from_an_undeclared_model_are_not_equivalent(backend):
     store_factory, _ = backend
@@ -216,7 +216,7 @@ def test_type_names_from_an_undeclared_model_are_not_equivalent(backend):
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="GAP: a contract cannot say which models its relations may reference",
+    reason="v1 legacy contracts declare no references; strict contracts may pin them (test_semantic_m1_contracts_experiment)",
 )
 def test_contract_declares_its_referenced_models(backend):
     store_factory, _ = backend
@@ -229,7 +229,7 @@ def test_contract_declares_its_referenced_models(backend):
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="GAP G1: no versioned entity attributes or attribute schema",
+    reason="G1 attributes need a strict contract schema; this fixture uses v1 legacy contracts (test_semantic_m1_contracts_experiment)",
 )
 def test_entities_carry_schema_checked_attributes(backend):
     store_factory, _ = backend

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import math
 import re
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from .semantic_store import Bounds, Conflict, Store
@@ -14,7 +16,14 @@ MAX_TEXT_BYTES = 64 * 1024
 MAX_REFERENCES = 32
 MAX_CLOSURE = 128
 MAX_EDITS = 32
-KINDS = {"source", "entity", "assertion", "contract", "mapping"}
+MAX_ATTRIBUTES = 32
+MAX_ATTRIBUTE_TEXT = 4 * 1024
+MAX_WORK_BYTES = 16 * 1024
+KINDS = {"source", "entity", "assertion", "contract", "mapping", "work"}
+PERMISSIONS = {"read", "write", "configure", "export", "attest"}
+ATTRIBUTE_TYPES = {"string", "integer", "number", "boolean"}
+WORK_STATES = {"pending", "claimed", "done", "failed"}
+DISCOVERABLE = {"source", "entity", "contract", "assertion", "work"}
 TOKEN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}")
 
 
@@ -68,16 +77,41 @@ class Span:
 
 @dataclass(frozen=True, slots=True)
 class Rule:
+    """A declared relation. Endpoint scopes are explicit cross-model references.
+
+    ``subject_scope``/``object_scope`` are only accepted by contracts that declare
+    their types (strict contracts). ``None`` means the asserting scope itself.
+    """
+
     relation: str
     subject_type: str
     object_type: str
     requires_grounds: bool = True
+    subject_scope: str | None = None
+    object_scope: str | None = None
 
     def __post_init__(self):
         for value in (self.relation, self.subject_type, self.object_type):
             _token(value)
+        for value in (self.subject_scope, self.object_scope):
+            if value is not None:
+                _token(value)
         if type(self.requires_grounds) is not bool:
             raise ValueError("requires_grounds must be Boolean.")
+
+    def data(self) -> dict:
+        # Unqualified rules keep the v1 record shape.
+        record = {
+            "relation": self.relation,
+            "subject_type": self.subject_type,
+            "object_type": self.object_type,
+            "requires_grounds": self.requires_grounds,
+        }
+        if self.subject_scope is not None:
+            record["subject_scope"] = self.subject_scope
+        if self.object_scope is not None:
+            record["object_scope"] = self.object_scope
+        return record
 
 
 def _count(values: tuple | list) -> None:
@@ -101,7 +135,19 @@ def _endpoint_type(ref: Ref, records: dict[Ref, dict]) -> str:
     raise ContractViolation("Relation endpoints must be entities or assertions.")
 
 
-def _check_rule(assertion: dict, contract: dict, records: dict[Ref, dict]) -> None:
+def _strict(contract: dict) -> bool:
+    return "types" in contract
+
+
+def _check_rule(assertion: dict, contract: dict, records: dict[Ref, dict], scope: str, lookup=None) -> None:
+    """Check an assertion against a contract revision.
+
+    Legacy contracts (no declared types) keep v1 matching by type token. Strict
+    contracts also require each endpoint to live in its declared scope; an
+    endpoint outside the asserting scope must be in a declared, exactly pinned
+    reference whose contract declares that type. Declaring a reference grants
+    no read access: the writer's own grants still govern the closure.
+    """
     rule = contract["rules"].get(assertion["relation"])
     if (
         rule is None
@@ -111,10 +157,110 @@ def _check_rule(assertion: dict, contract: dict, records: dict[Ref, dict]) -> No
         raise ContractViolation("The relation or endpoint types do not match the selected contract.")
     if rule["requires_grounds"] and not assertion["ground_groups"]:
         raise ContractViolation("The selected contract requires explicit grounds.")
+    if not _strict(contract):
+        return
+    for side in ("subject", "object"):
+        endpoint = Ref(*assertion[side])
+        declared = rule.get(f"{side}_scope") or scope
+        actual = records[endpoint]["scope"]
+        if actual != declared:
+            raise ContractViolation("An endpoint is outside the scope its rule declares.")
+        if endpoint.kind != "entity":
+            continue
+        endpoint_type = records[endpoint]["type"]
+        if declared == scope:
+            if endpoint_type not in contract["types"]:
+                raise ContractViolation("The endpoint type is not declared by the contract.")
+            continue
+        pinned = contract.get("references", {}).get(declared)
+        if pinned is None or lookup is None:
+            raise ContractViolation("The endpoint scope is not a declared reference of the contract.")
+        referenced = lookup(Ref(*pinned))
+        if not _strict(referenced) or endpoint_type not in referenced["types"]:
+            raise ContractViolation("The referenced contract revision does not declare the endpoint type.")
+
+
+def _type_specs(types: dict) -> dict:
+    if not isinstance(types, dict) or not types:
+        raise ContractViolation("Declared types must be a nonempty mapping.")
+    _count(list(types))
+    specs = {}
+    for name, spec in types.items():
+        _token(name)
+        attributes = (spec or {}).get("attributes", {})
+        if not isinstance(attributes, dict) or set(spec or {}) - {"attributes"}:
+            raise ContractViolation("A type declares only its attributes.")
+        if len(attributes) > MAX_ATTRIBUTES:
+            raise Bounds("Attribute count exceeds the experimental limit.")
+        declared = {}
+        for attribute, rule in attributes.items():
+            _token(attribute)
+            if (
+                not isinstance(rule, dict)
+                or rule.get("type") not in ATTRIBUTE_TYPES
+                or type(rule.get("required", False)) is not bool
+                or set(rule) - {"type", "required"}
+            ):
+                raise ContractViolation("Attributes declare a supported type and optional required flag.")
+            declared[attribute] = {"type": rule["type"], "required": rule.get("required", False)}
+        specs[name] = {"attributes": declared}
+    return specs
+
+
+def _check_value(kind: str, value) -> None:
+    valid = (
+        (kind == "string" and isinstance(value, str) and len(value.encode("utf-8")) <= MAX_ATTRIBUTE_TEXT)
+        or (kind == "integer" and type(value) is int)
+        or (kind == "number" and type(value) in (int, float) and math.isfinite(value))
+        or (kind == "boolean" and type(value) is bool)
+    )
+    if not valid:
+        raise ContractViolation("An attribute value does not match its declared type.")
+
+
+def _check_entity(entity: dict, contract: dict | None) -> None:
+    """Attributes are only accepted under a strict contract that declares them."""
+    attributes = entity.get("attributes")
+    if contract is None or not _strict(contract):
+        if attributes:
+            raise ContractViolation("Attributes need an adopted contract that declares the type's schema.")
+        return
+    spec = contract["types"].get(entity["type"])
+    if spec is None:
+        raise ContractViolation("The entity type is not declared by the adopted contract.")
+    attributes = attributes or {}
+    declared = spec["attributes"]
+    if set(attributes) - set(declared):
+        raise ContractViolation("An attribute is not declared for this type.")
+    for name, rule in declared.items():
+        if name in attributes:
+            _check_value(rule["type"], attributes[name])
+        elif rule["required"]:
+            raise ContractViolation("A required attribute is missing.")
+
+
+def _bounded_json(value: dict, what: str) -> dict:
+    if not isinstance(value, dict):
+        raise ValueError(f"The {what} must be a JSON object.")
+    try:
+        encoded = json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"The {what} must be plain JSON.") from error
+    if len(encoded.encode("utf-8")) > MAX_WORK_BYTES:
+        raise Bounds(f"The {what} exceeds the experimental limit.")
+    return json.loads(encoded)
 
 
 def _selection_at(selections, cutoff: int) -> dict | None:
-    return next((selection for selection in reversed(selections) if selection["at_revision"] <= cutoff), None)
+    # Selections are appended with increasing store revisions; bisect touches O(log n) entries.
+    low, high = 0, len(selections)
+    while low < high:
+        middle = (low + high) // 2
+        if selections[middle]["at_revision"] <= cutoff:
+            low = middle + 1
+        else:
+            high = middle
+    return selections[low - 1] if low else None
 
 
 class _Snapshot:
@@ -150,6 +296,8 @@ class _Snapshot:
             ]
         if ref.kind == "mapping":
             return [Ref(*item) for item in entry["assertions"]]
+        if ref.kind == "work" and entry.get("trigger"):
+            return [Ref(*entry["trigger"])]
         return []
 
     def closure(self, ref: Ref, *, portable: bool = False) -> dict[Ref, dict]:
@@ -229,39 +377,107 @@ class Transaction(_Snapshot):
             raise Denied("Only the configured local administrator manages grants.")
         _token(principal)
         _token(scope)
-        if permissions - {"read", "write", "configure", "export"} or (permissions and "read" not in permissions):
+        if permissions - PERMISSIONS or (permissions and "read" not in permissions):
             raise ValueError("Local grants must use explicit permissions with read access.")
         self._edited()
         self.state["grants"].setdefault(principal, {})[scope] = sorted(permissions)
 
-    def source(self, key: str, scope: str, text: str, *, prior: Ref | None = None, portable: bool = False) -> Ref:
+    def source(
+        self,
+        key: str,
+        scope: str,
+        text: str,
+        *,
+        prior: Ref | None = None,
+        portable: bool = False,
+        speaker: str | None = None,
+    ) -> Ref:
+        """Record a source revision. ``speaker`` is host-attested and needs an ``attest`` grant."""
         self.demand(scope, "write")
-        return self._append(
-            "source",
-            key,
-            scope,
-            {
-                "text": _text(text),
-                "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-            },
-            prior=prior,
-            portable=portable,
-        )
+        payload = {
+            "text": _text(text),
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        }
+        if speaker is not None:
+            _token(speaker)
+            self.demand(scope, "attest")
+            # Distinct from recorded_by: who said it, as attested by the recording principal.
+            payload["attestation"] = {"speaker": speaker, "attested_by": self.principal}
+        return self._append("source", key, scope, payload, prior=prior, portable=portable)
 
-    def entity(self, key: str, scope: str, entity_type: str, *, portable: bool = False) -> Ref:
+    def _adopted(self, scope: str) -> dict | None:
+        history = self.state["contracts"].get(scope)
+        if not history:
+            return None
+        ref = Ref(*history[-1])
+        return self.closure(ref)[ref]
+
+    def entity(
+        self,
+        key: str,
+        scope: str,
+        entity_type: str,
+        *,
+        attributes: dict | None = None,
+        prior: Ref | None = None,
+        portable: bool = False,
+    ) -> Ref:
+        """Record an entity revision. Attributes are checked against the adopted strict contract."""
         self.demand(scope, "write")
         _token(entity_type)
-        return self._append("entity", key, scope, {"type": entity_type}, prior=None, portable=portable)
+        payload = {"type": entity_type}
+        if attributes is not None:
+            if not isinstance(attributes, dict):
+                raise ValueError("Attributes must be a mapping.")
+            payload["attributes"] = dict(attributes)
+        if prior is not None:
+            if prior.kind != "entity" or self.closure(prior)[prior]["type"] != entity_type:
+                raise ContractViolation("An entity revision keeps its identity's type.")
+        _check_entity(payload, self._adopted(scope))
+        return self._append("entity", key, scope, payload, prior=prior, portable=portable)
 
     def contract(
-        self, key: str, scope: str, rules: tuple[Rule, ...], *, prior: Ref | None = None, portable: bool = False
+        self,
+        key: str,
+        scope: str,
+        rules: tuple[Rule, ...],
+        *,
+        prior: Ref | None = None,
+        portable: bool = False,
+        types: dict | None = None,
+        references: dict[str, Ref] | None = None,
     ) -> Ref:
+        """Record a contract revision. Declaring ``types`` makes it strict (scope-checked endpoints)."""
         self.demand(scope, "configure")
         _count(rules)
-        by_relation = {rule.relation: asdict(rule) for rule in rules}
+        by_relation = {rule.relation: rule.data() for rule in rules}
         if len(by_relation) != len(rules) or not rules:
             raise ContractViolation("A contract needs distinct declared relations.")
-        return self._append("contract", key, scope, {"rules": by_relation}, prior=prior, portable=portable)
+        payload = {"rules": by_relation}
+        qualified = any(rule.subject_scope or rule.object_scope for rule in rules)
+        if types is None:
+            if qualified or references:
+                raise ContractViolation("Scoped endpoints and references need declared types.")
+            return self._append("contract", key, scope, payload, prior=prior, portable=portable)
+        payload["types"] = _type_specs(types)
+        pinned = {}
+        for name, ref in (references or {}).items():
+            _token(name)
+            if name == scope or not isinstance(ref, Ref) or ref.kind != "contract":
+                raise ContractViolation("A reference pins an exact contract revision of another scope.")
+            referenced = self.closure(ref)[ref]
+            if referenced["scope"] != name:
+                raise ContractViolation("A reference pins a contract of the named scope.")
+            pinned[name] = ref.data()
+        _count(list(pinned))
+        for rule in rules:
+            for side in ("subject", "object"):
+                declared = getattr(rule, f"{side}_scope")
+                if declared is not None and declared != scope and declared not in pinned:
+                    raise ContractViolation("A rule names a scope the contract does not reference.")
+        if pinned:
+            payload["references"] = pinned
+        return self._append("contract", key, scope, payload, prior=prior, portable=portable)
 
     def adopt_contract(self, scope: str, ref: Ref) -> None:
         self.demand(scope, "configure")
@@ -276,7 +492,10 @@ class Transaction(_Snapshot):
                 continue
             existing = Ref("assertion", key, len(versions))
             closure = self.closure(existing)
-            _check_rule(closure[existing], contract, closure)
+            _check_rule(closure[existing], contract, closure, scope, self._lookup)
+        for key, versions in self.state["entries"].get("entity", {}).items():
+            if versions[-1]["scope"] == scope:
+                _check_entity(versions[-1], contract)
         self._edited()
         self.state["contracts"].setdefault(scope, []).append(ref.data())
 
@@ -328,7 +547,7 @@ class Transaction(_Snapshot):
             "ground_groups": groups,
             "status": "active",
         }
-        _check_rule(payload, contract, records)
+        _check_rule(payload, contract, records, scope, self._lookup)
         # Check the bound across the full dependency graph before recording it.
         dependencies = {
             ref for dep in self._dependencies(Ref("assertion", key, 1), payload) for ref in self.closure(dep)
@@ -353,6 +572,95 @@ class Transaction(_Snapshot):
             prior=ref,
             portable=existing["portable"],
         )
+
+    def _lookup(self, ref: Ref) -> dict:
+        return self.closure(ref)[ref]
+
+    # --- Durable work records -------------------------------------------------
+    # Generic pending/claimed/result records. Tirzah owns persistence, revision
+    # checks and authority rechecks only: no scheduler, priority or cognitive
+    # policy. Every transition is a new revision written by compare-and-set
+    # against the exact prior revision, inside the caller's atomic transaction.
+
+    def work(self, key: str, scope: str, payload: dict, *, trigger: Ref | None = None) -> Ref:
+        """Record pending work. Receiving the same item again returns its current revision."""
+        self.demand(scope, "write")
+        body = _bounded_json(payload, "work payload")
+        if trigger is not None:
+            self.closure(trigger)
+        versions = self.state["entries"].get("work", {}).get(key, ())
+        if versions:
+            current = Ref("work", key, len(versions))
+            existing = self.closure(current)[current]
+            if existing["scope"] != scope:
+                raise Unavailable("Requested material is unavailable.")
+            if versions[0]["payload"] == body and versions[0]["trigger"] == (trigger.data() if trigger else None):
+                return current
+            raise Conflict("A different work item already uses this key.")
+        return self._append(
+            "work",
+            key,
+            scope,
+            {
+                "status": "pending",
+                "payload": body,
+                "trigger": trigger.data() if trigger else None,
+                "attempt": 0,
+                "claimed_by": None,
+                "result": None,
+                "reason": None,
+            },
+            prior=None,
+            portable=False,
+        )
+
+    def _work_transition(self, ref: Ref, allowed_from: set[str], **changes) -> Ref:
+        if ref.kind != "work":
+            raise ValueError("Expected a work revision.")
+        current = self.closure(ref)[ref]
+        self.demand(current["scope"], "write")
+        if current["status"] not in allowed_from:
+            raise Conflict("The work item is not in a state that allows this transition.")
+        record = {
+            name: current[name]
+            for name in ("status", "payload", "trigger", "attempt", "claimed_by", "result", "reason")
+        }
+        record.update(changes)
+        return self._append("work", ref.key, current["scope"], record, prior=ref, portable=False)
+
+    def claim(self, ref: Ref) -> Ref:
+        """Claim pending work at its exact revision. A concurrent claim raises Conflict."""
+        current = self.closure(ref)[ref]
+        return self._work_transition(
+            ref, {"pending"}, status="claimed", claimed_by=self.principal, attempt=current["attempt"] + 1
+        )
+
+    def complete(self, ref: Ref, result: dict, *, expect_current: tuple[Ref, ...] = ()) -> Ref:
+        """Publish a result for claimed work, rechecking authority and stated preconditions.
+
+        ``expect_current`` lists exact revisions the result relied on. If any is
+        no longer the latest revision of its key, the result is stale: Conflict.
+        """
+        current = self.closure(ref)[ref]
+        if current["claimed_by"] != self.principal:
+            raise Conflict("Only the claiming principal can complete this work.")
+        for expected in expect_current:
+            self.closure(expected)
+            versions = self.state["entries"].get(expected.kind, {}).get(expected.key, ())
+            if len(versions) != expected.revision:
+                raise Conflict("A revision the result relied on is no longer current.")
+        return self._work_transition(ref, {"claimed"}, status="done", result=_bounded_json(result, "work result"))
+
+    def release(self, ref: Ref, reason: str) -> Ref:
+        """Return claimed work to pending explicitly (for example after an interrupted attempt)."""
+        return self._work_transition(ref, {"claimed"}, status="pending", claimed_by=None, reason=_text(reason))
+
+    def fail(self, ref: Ref, reason: str) -> Ref:
+        """Record a terminal failure. Only an explicit retry makes it pending again."""
+        return self._work_transition(ref, {"claimed"}, status="failed", reason=_text(reason))
+
+    def retry(self, ref: Ref) -> Ref:
+        return self._work_transition(ref, {"failed"}, status="pending", claimed_by=None)
 
     def mapping(
         self, key: str, scope: str, assertions: tuple[Ref, ...], *, prior: Ref | None = None, portable: bool = False
@@ -452,33 +760,60 @@ class SemanticEngine:
         raise Unavailable("Requested material is unavailable.")
 
     def list_latest(
-        self, principal: str, scope: str, kind: str, *, limit: int = MAX_REFERENCES
+        self, principal: str, scope: str, kind: str, *, limit: int = MAX_REFERENCES, after: str | None = None
     ) -> tuple[Ref, ...]:
         """List a bounded prefix of the scoped, visible current reference keys."""
+        return self.page_latest(principal, scope, kind, limit=limit, after=after)["refs"]
+
+    def page_latest(
+        self,
+        principal: str,
+        scope: str,
+        kind: str,
+        *,
+        limit: int = MAX_REFERENCES,
+        after: str | None = None,
+        status: str | None = None,
+    ) -> dict:
+        """One page of visible latest references in ascending key order.
+
+        Grants and the full dependency closure are checked before the bound is
+        applied. ``next`` is the last returned key when the page was cut by the
+        bound, else ``None``; pass it as ``after``. A later page reflects the
+        store at the time it is read. ``status`` filters work records.
+        """
         if type(limit) is not int or not 1 <= limit <= MAX_REFERENCES:
             raise Bounds("Discovery limit exceeds the experimental bounds.")
         _token(scope)
+        if after is not None:
+            _token(after)
+        if status is not None and (kind != "work" or status not in WORK_STATES):
+            raise ValueError("A status filter applies to work records only.")
         snapshot = self._snapshot(principal)
         versions_by_key = self._discoverable(snapshot, scope, kind)
         visible = []
+        cut = False
         for key in sorted(versions_by_key):
+            if after is not None and key <= after:
+                continue
             entry = versions_by_key[key][-1]
-            if entry["scope"] != scope:
+            if entry["scope"] != scope or (status is not None and entry["status"] != status):
                 continue
             ref = Ref(*entry["ref"])
             try:
                 snapshot.closure(ref)
             except Unavailable:
                 continue
-            visible.append(ref)
             if len(visible) == limit:
+                cut = True
                 break
-        return tuple(visible)
+            visible.append(ref)
+        return {"refs": tuple(visible), "next": visible[-1].key if cut else None}
 
     @staticmethod
     def _discoverable(snapshot: _Snapshot, scope: str, kind: str) -> dict:
-        if kind not in {"source", "entity", "contract", "assertion"}:
-            raise ValueError("Discovery expects source, entity, contract or assertion.")
+        if kind not in DISCOVERABLE:
+            raise ValueError("Discovery expects source, entity, contract, assertion or work.")
         if not snapshot.allowed(scope, "read"):
             return {}
         return snapshot.state["entries"].get(kind, {})
