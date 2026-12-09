@@ -150,3 +150,38 @@ not built.
 - Single runs on one machine with a local WSL2 filesystem and a standalone
   `mongod`. Replica sets, power loss and other filesystems were not
   tested.
+
+## IOMR amendment through SCL
+
+The pending product proposal was amended through the SCL service
+(`update_proposal`), running SCL `a84347d` (main, containing the reviewed
+`13f11014`, with no source changes since). The canonical model files were
+not edited.
+
+| Item | Value |
+| --- | --- |
+| Base model revision | `63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb` (unchanged) |
+| Proposal | `proposal-7eca459bd88e5bb430904a14` |
+| Previous proposal revision | `7bb4bdc88ad0eb0bc8591f2e636cd8e15166beb84875c7aa9acae352373e47a6` |
+| New proposal revision | `d1d2da7b97e11235cba503b53f2e39fc64ca0405db70e66df38c19c90b037db1` |
+| Approval payload proposal digest | `797ed45ae3315a00dad1baba43bc1aa2c3cd5c930fcba2327ab76a2423cf09d9` |
+| Validation | `validate_model` valid with 0 findings; `validate_proposal` and `preview_change` valid with 0 findings; coverage shows 0 cycles |
+| State | `proposed`, `approval_verified: false`. No approval was recorded or implied. |
+
+The amendment kept all 159 earlier changes and added 18:
+
+- **Two sources:** `tirzah-m1-tranche` (BUILD-NEXT.md at `fe862c3`) and
+  `tirzah-m1-results` (this file at `4d3fcc2`).
+- **Five requirements, with `specifies` links:** scoped paged discovery,
+  typed revisioned entity attributes, explicit pinned cross-model
+  references, host-attested speaker, and durable generic work records.
+  Each is `stated` from the tranche, with its implementation choices
+  recorded as inference.
+- **OQ-016** gains the measured storage evidence and stays open.
+- **Three new open questions:** OQ-017 (model identity versus access
+  scope), OQ-018 (attributes and attestation in portable export) and OQ-019
+  (leases and scheduling ownership for work records).
+
+To integrate, a genuine reviewer previews with their own identity, then
+calls `approve_change` against the live base revision, then
+`commit_change`.

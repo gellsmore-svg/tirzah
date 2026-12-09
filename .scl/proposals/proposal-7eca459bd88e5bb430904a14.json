@@ -2093,7 +2093,7 @@
       "question": {
         "ID": "OQ-016",
         "Question": "What file layout, granularity and recovery guarantees should portable persistence use beyond the bounded fixture?",
-        "Context": "Compare the same semantics across backends. Use the resulting engineering evidence to revisit scale, platform and durability choices.",
+        "Context": "Compare the same semantics across backends. Use the resulting engineering evidence to revisit scale, platform and durability choices. M1 evidence (9 Dec): a paged segmented layout behind one compare-and-set manifest kept the manifest under 14 KB to 4,096 changes with flat writes on JSON and MongoDB; MongoDB reads trade round trips for bytes and scattered views need a checkpoint. No default switch, garbage collection or migration is decided.",
         "Raised by": "Codex build review",
         "Date raised": "2026-12-07",
         "Status": "open",
@@ -2101,7 +2101,251 @@
         "Owner": "product owner",
         "Blocks": "None",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation; tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Storage measurements"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-m1-tranche",
+        "path": "BUILD-NEXT.md",
+        "ref": "fe862c3d516bd1c00f4f24103113d01f12e4da88"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-m1-results",
+        "path": "design-work/semantic-engine-iomr/M1-RESULTS.md",
+        "ref": "4d3fcc275c0d7db2683d1bdddf8699d3e01edebf"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-scoped-paged-discovery",
+        "type": "Requirement",
+        "name": "Scoped paged discovery",
+        "description": "Tirzah SHALL let a consumer discover exact latest references by scope and kind without knowing keys. Discovery SHALL use a deterministic order with an explicit continuation, SHALL apply current grants and the full dependency closure before any visible bound, and SHALL NOT disclose denied keys through results or continuations. Denied and absent direct lookups SHALL be indistinguishable.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "category": "capability",
+          "acceptance": "On JSON and real MongoDB, a paged listing returns visible keys in ascending order with a continuation; a key whose closure is unreadable takes no slot and is never a continuation; revoked grants empty the listing; a denied and an absent lookup raise the same error.",
+          "inference": "Stated by the M1 tranche item (1). Ascending key order, the after/next cursor and the work status filter are implementation choices recorded as evidence, not owner decisions.",
+          "evidence": [
+            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scoped-paged-discovery",
+        "to": "model-primitive-composition",
+        "rationale": "Discovery is a composable read primitive for consumers such as Abigail and Mahalath.",
+        "id": "requirement-scoped-paged-discovery-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-scoped-paged-discovery",
+        "to": "model-memory-integrity",
+        "rationale": "Access is applied before discovery and bounding.",
+        "id": "requirement-scoped-paged-discovery-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-typed-entity-attributes",
+        "type": "Requirement",
+        "name": "Typed revisioned entity attributes",
+        "description": "A consumer-defined contract SHALL be able to declare entity types with typed attribute schemas. Tirzah SHALL validate entity attributes against the adopted contract revision, SHALL keep each entity revision with its attributes, and SHALL refuse attributes that no adopted contract declares. Tirzah SHALL NOT define any consumer ontology.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "category": "capability",
+          "acceptance": "Missing required, wrongly typed, undeclared and non-finite attribute values are refused; a revised entity keeps its identity and type with earlier attributes readable by exact revision; adoption of a contract that existing entities violate is refused.",
+          "inference": "Stated by M1 tranche item (2) as G1. Scalar attribute types and a fixed type per identity are implementation choices.",
+          "evidence": [
+            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-typed-entity-attributes",
+        "to": "model-relationship-evolution",
+        "rationale": "Attributes are part of how consumer-defined semantic records evolve under a declared contract.",
+        "id": "requirement-typed-entity-attributes-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-pinned-cross-model-references",
+        "type": "Requirement",
+        "name": "Explicit pinned cross-model references",
+        "description": "A relationship between consumer-defined models SHALL require an explicit declaration naming the referenced model and an exact revision of its specification. Tirzah SHALL NOT treat equal type names in different models as equivalent and SHALL NOT grant access through a declared reference. Existing behaviour for contracts without declarations SHALL be preserved.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "category": "capability",
+          "acceptance": "On independent cases, a declared, pinned reference is accepted; an undeclared model reusing a type name or a prefixed name is refused; a declared model whose pinned contract lacks the type is refused; a writer without read access is refused; re-pinning to an incompatible revision is refused while links rely on the old one.",
+          "inference": "Stated by M1 tranche item (2) and the 8 December owner addendum. Using scope as the model namespace (alternative B) is an engineering choice; separating model identity from access scope remains an open question.",
+          "evidence": [
+            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Competing namespace choices"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-pinned-cross-model-references",
+        "to": "model-relationship-evolution",
+        "rationale": "Cross-model relationships are semantic relationships governed by declared contracts.",
+        "id": "requirement-pinned-cross-model-references-specifies-model-relationship-evolution"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-pinned-cross-model-references",
+        "to": "model-memory-integrity",
+        "rationale": "A declared reference must not widen authority.",
+        "id": "requirement-pinned-cross-model-references-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-attested-speaker",
+        "type": "Requirement",
+        "name": "Host-attested speaker",
+        "description": "Tirzah SHALL be able to record who said an evidence revision as a host attestation distinct from the principal that recorded it, and SHALL require explicit authority to attest.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "category": "capability",
+          "acceptance": "A principal with attest authority records a speaker, kept apart from the recording principal; a principal without it is refused; the attestation is not included in portable export.",
+          "inference": "Stated by M1 tranche item (2) as G3. Excluding attestation from portable export is a conservative choice pending an owner question.",
+          "evidence": [
+            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-attested-speaker",
+        "to": "model-exact-evidence",
+        "rationale": "Speaker attribution is part of an exact evidence revision.",
+        "id": "requirement-attested-speaker-specifies-model-exact-evidence"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-durable-work-records",
+        "type": "Requirement",
+        "name": "Durable generic work records",
+        "description": "Tirzah SHALL provide a generic durable record of pending, claimed and completed work with atomic publication, exact revision checks, authority rechecks and explicit retry semantics. Duplicate receipt SHALL NOT create duplicate work. Tirzah SHALL NOT own scheduling, priority or cognitive policy and SHALL NOT impose a consumer-specific schema.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "category": "capability",
+          "acceptance": "Concurrent claims publish exactly one; stale transitions conflict; a duplicate receipt writes nothing; only the claimer completes; a result relying on a superseded revision is refused; revoked authority blocks completion; a semantic change and a result publish atomically; an interrupted claim leaves the item recoverable after restart; release, failure and retry are explicit.",
+          "inference": "Stated by M1 tranche item (3). No leases or time-based expiry are implemented; who owns quiet-period scheduling stays with consumers and the owner.",
+          "evidence": [
+            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Robustness controls (all four backends unless stated)"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-durable-work-records",
+        "to": "model-primitive-composition",
+        "rationale": "Work records are a composable mutation primitive for deferred consumer work.",
+        "id": "requirement-durable-work-records-specifies-model-primitive-composition"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-durable-work-records",
+        "to": "model-memory-integrity",
+        "rationale": "Transitions are authority- and revision-checked mutations.",
+        "id": "requirement-durable-work-records-specifies-model-memory-integrity"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-017",
+        "Question": "Should model identity remain the same as access scope, or become a separate record that scopes can share?",
+        "Context": "M1 implements alternative B (scope as model namespace with pinned references). Alternative C is not built.",
+        "Raised by": "M1 implementation (Claude Opus 5.5)",
+        "Date raised": "2026-12-09",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Competing namespace choices"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-018",
+        "Question": "Should entity attributes and speaker attestations appear in portable (Git-compatible) export?",
+        "Context": "Both are currently excluded from the portable projection as a conservative default.",
+        "Raised by": "M1 implementation (Claude Opus 5.5)",
+        "Date raised": "2026-12-09",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Limits and open questions"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-019",
+        "Question": "Who owns leases, expiry and quiet-period scheduling for durable work records?",
+        "Context": "Tirzah records explicit claims only; an interrupted claim stays claimed until released. No scheduler is provided.",
+        "Raised by": "M1 implementation (Claude Opus 5.5)",
+        "Date raised": "2026-12-09",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Limits and open questions"
       }
     }
   ],
