@@ -20,4 +20,12 @@ The focused test persists a consumer-defined position and finding, revokes acces
 
 Run `python -m pytest -q tests/test_relational_discovery.py` in an installed Tirzah development environment. The fixtures cover non-lexical findings, irrelevant and denied alternatives, shortest bounded paths, cycles, current and historical exact references, correction, changed grants, interrupted publication and scope-sensitive batch reads. Tests of explicit claim recovery and replay from the preceding round remain intact. The new tests run on JSON. No new Mongo parity measurement was made.
 
-Tested writes to known store-global keys can still distinguish a hidden occupied key from a fresh key. Scope-prefixed names reduce accidental collisions. Opaque host-assigned keys avoid taking an untrusted caller's key probe, and separate stores provide isolation where intentional scope sharing is unnecessary. Existing low-level explicit keys are unchanged. OQ-017 to OQ-019 remain open. A production decision about scope-local keys, host grant expiry or leases is outside this increment.
+Tested writes to known store-global keys can still distinguish a hidden occupied key from a fresh key. Scope-prefixed names reduce accidental collisions. Opaque host-assigned keys avoid taking an untrusted caller's key probe, and separate stores provide isolation where intentional scope sharing is unnecessary. Existing low-level explicit keys are unchanged. OQ-017 to OQ-019 remain open. The pending model records the explicit-key occupancy question as OQ-020. A production decision about scope-local keys, host grant expiry or leases is outside this increment.
+
+The full Tirzah suite reported 1,200 passed, 33 skipped and 12 expected failures. The focused JSON tests account for four passes.
+
+## Pending model revision
+
+SCL main `596e51fce87e6326f17c8e33e3dc2a5fa569e08c` updated proposal `proposal-7eca459bd88e5bb430904a14`. Current base `63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb`. Previous proposal `d1d2da7b97e11235cba503b53f2e39fc64ca0405db70e66df38c19c90b037db1`. Revised proposal `17a3fb1d321a61898dfbd8393ca804e662ab724dce6eef14e9679e399a4e5b91`. Candidate `77751b015c4924893552c25a497cbaf6ccde61140484552ffc870f5456762ab6`.
+
+The proposal enriches the existing scoped-discovery, composable-reads and mutation-authority acceptance checks and keeps their established intent traces. Canonical validation, proposal validation and preview returned valid with zero findings. Candidate coverage reported zero cycles. The proposal remains open and the candidate awaits approval.
