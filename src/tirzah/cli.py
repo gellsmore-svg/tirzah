@@ -70,6 +70,7 @@ from tirzah.ingestion.embedding_backfill import (
 )
 from tirzah.ingestion.files import archive_source, move_request_file, sha256_file
 from tirzah.ingestion.parser import SUPPORTED_SUFFIXES, read_text_source
+from tirzah.local_evidence import prepare_ingestion_evidence, publish_ingestion_evidence
 from tirzah.ingestion.worker import discover_sources, process_next
 from tirzah.retrieval.queries import (
     build_prompt_envelope,
@@ -218,6 +219,7 @@ def ingest_source_path(
     archived_path = archive_source(path, config.paths.archive, checksum)
     result.source.checksum_sha256 = checksum
     result.source.archive_path = str(archived_path)
+    prepare_ingestion_evidence(result, config.runtime)
     try:
         inserted = commit_ingestion(db, result, embedder=embedding_adapter(config.runtime))
     except DuplicateSourceError as error:
@@ -240,6 +242,7 @@ def ingest_source_path(
             details={"existing_document_id": rejected["existing_document_id"]},
         )
         return attach_ingestion_activity(rejected, report)
+    publish_ingestion_evidence(db, result, inserted, text, association="Initial source ingestion.")
     inserted["ok"] = True
     inserted["path"] = str(path)
     inserted["archive_path"] = str(archived_path)
@@ -359,11 +362,18 @@ def rebuild_document_from_existing_source(
         extra_labels=existing_document_extra_labels(db, document_id),
     )
     annotate_source_dates(result, adapter_path, text)
-    result.source.path = source.get("path") or str(source_path)
+    if not compare_only:
+        prepare_ingestion_evidence(result, runtime_config)
+    explicit_association = bool(result.local_evidence_generation and source_override)
+    result.source.path = str(source_path) if explicit_association else (source.get("path") or str(source_path))
     # Always the file actually read: the stored value names the previous
     # version (kept in source.previous_checksums by the rebuild).
     result.source.checksum_sha256 = sha256_file(source_path)
-    result.source.archive_path = source.get("archive_path") or str(source_path)
+    # A new operator-selected path must not leave the old archive as the
+    # default input to the next pilot rebuild.
+    result.source.archive_path = (
+        None if explicit_association else (source.get("archive_path") or str(source_path))
+    )
     result.ingestion_epoch = ingestion_epoch
     inserted = rebuild_document(
         db,
@@ -372,6 +382,12 @@ def rebuild_document_from_existing_source(
         mode=mode,
         compare_only=compare_only,
     )
+    if not compare_only:
+        publish_ingestion_evidence(
+            db, result, inserted, text,
+            association=("Operator supplied a source path for the existing document ID."
+                         if explicit_association else "Rebuilt the existing document ID from its recorded source."),
+        )
     inserted["ok"] = True
     inserted["source_path"] = str(source_path)
     inserted["checksum_sha256"] = result.source.checksum_sha256
