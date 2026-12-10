@@ -128,3 +128,31 @@ def test_exact_batch_rechecks_authority_and_global_key_limit(tmp_path):
             tx.source("private", "memory", "A candidate with the same key.")
     with db.edit("reader", db.revision("reader", "memory")) as tx:
         assert tx.source("memory-private", "memory", "A separate scoped candidate.").key == "memory-private"
+
+
+def test_multi_seed_uses_one_snapshot_and_atomically_rechecks_current_paths(tmp_path, monkeypatch):
+    _, db, query, witness, _, _, link, _, protected, _, _ = seed(tmp_path)
+    with db.edit("host", db.revision("host", "memory")) as tx:
+        tx.grant("reader", "restricted", set())
+    snapshots = []
+    take_snapshot = db._snapshot
+
+    def snapshot(principal):
+        result = take_snapshot(principal)
+        snapshots.append(result)
+        return result
+
+    monkeypatch.setattr(db, "_snapshot", snapshot)
+    first, second = db.related_many("reader", "memory", (query, witness), depth=2)
+    assert len(snapshots) == 1
+    assert any(item["ref"] == witness.data() for item in first)
+    assert any(item["ref"] == query.data() for item in second)
+    assert all(item["ref"] != protected.data() for item in first)
+    assert db.read_exact("reader", link, witness, current=True)
+    with db.edit("host", db.revision("host", "memory")) as tx:
+        tx.source(witness.key, "memory", "A corrected reading.", prior=witness)
+    assert db.read_exact("reader", link, witness)[0]["ref"] == link.data()
+    with pytest.raises(Unavailable):
+        db.read_exact("reader", link, witness, current=True)
+    with pytest.raises(Unavailable):
+        db.related_many("reader", "memory", (query, witness))

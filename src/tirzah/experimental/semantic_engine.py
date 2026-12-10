@@ -776,11 +776,15 @@ class SemanticEngine:
             return self.read_mapping(principal, ref)
         return self._snapshot(principal).closure(ref)[ref]
 
-    def read_exact(self, principal: str, *refs: Ref, scopes: tuple[str, ...] = ()) -> tuple[dict, ...]:
+    def read_exact(
+        self, principal: str, *refs: Ref, scopes: tuple[str, ...] = (), current: bool = False,
+    ) -> tuple[dict, ...]:
         """Read exact records together, applying a single snapshot's grants.
 
         The whole read fails as unavailable if any dependency or requested
-        scope is inaccessible. A mapping uses the separate scoped projection returned by read_mapping.
+        scope is inaccessible. With current=True, a superseded input or
+        dependency also fails. Exact referenced contract revisions remain
+        valid. A mapping uses the separate scoped projection from read_mapping.
         """
         _count(refs)
         _count(scopes)
@@ -791,7 +795,16 @@ class SemanticEngine:
             _token(scope)
             if not snapshot.allowed(scope, "read"):
                 raise Unavailable("Requested material is unavailable.")
-        return tuple(snapshot.closure(ref)[ref] for ref in refs)
+        records = []
+        for ref in refs:
+            closure = snapshot.closure(ref)
+            if current and any(
+                (item == ref or item.kind != "contract") and not snapshot.is_current(item, record)
+                for item, record in closure.items()
+            ):
+                raise Unavailable("Requested material is unavailable.")
+            records.append(closure[ref])
+        return tuple(records)
 
     def latest(self, principal: str, scope: str, kind: str, key: str) -> Ref:
         """Find an exact visible latest reference in the requested scope."""
@@ -912,24 +925,48 @@ class SemanticEngine:
         shortest path per visible reference in breadth-first, stable order.
         Read the exact assertions to inspect their typed relation and grounds.
         """
+        return self.related_many(
+            principal, scope, (ref,), direction=direction, relation=relation,
+            depth=depth, limit=limit, fanout=fanout, include_history=include_history,
+        )[0]
+
+    def related_many(
+        self, principal: str, scope: str, roots: tuple[Ref, ...], *, direction: str = "both",
+        relation: str | None = None, depth: int = 1, limit: int = 5, fanout: int = 8,
+        include_history: bool = False,
+    ) -> tuple[tuple[dict, ...], ...]:
+        """Return one ordered path group per exact seed from a shared snapshot.
+
+        Bounds apply per seed with at most eight supplied seeds. Authority and
+        freshness are checked before selection. An unavailable seed withholds
+        the whole batch.
+        """
         _token(scope)
         if relation is not None:
             _token(relation)
         if direction not in ("both", "outgoing", "incoming") or type(include_history) is not bool:
             raise ValueError("Expected a traversal direction and a Boolean history option.")
-        if not isinstance(ref, Ref) or ref.kind not in ("source", "entity", "assertion"):
+        if not isinstance(roots, tuple) or not 1 <= len(roots) <= 8:
+            raise Bounds("Supply one to eight traversal seeds.")
+        if any(not isinstance(ref, Ref) or ref.kind not in ("source", "entity", "assertion") for ref in roots):
             raise ValueError("Traversal starts at a source, entity or assertion reference.")
+        if len(set(roots)) != len(roots):
+            raise ValueError("Traversal seeds must be distinct.")
         for value, maximum in ((depth, 4), (limit, MAX_REFERENCES), (fanout, MAX_REFERENCES)):
             if type(value) is not int or not 1 <= value <= maximum:
                 raise Bounds("Traversal depth, result count or fan-out exceeds the experimental bounds.")
-
         snapshot = self._snapshot(principal)
         if not snapshot.allowed(scope, "read"):
             raise Unavailable("Requested material is unavailable.")
-        origin = snapshot.closure(ref)[ref]
-        if not include_history and not snapshot.is_current(ref, origin):
-            raise Unavailable("Requested material is unavailable.")
+        for ref in roots:
+            origin = snapshot.closure(ref)[ref]
+            if not include_history and not snapshot.is_current(ref, origin):
+                raise Unavailable("Requested material is unavailable.")
         edges = self._related_edges(snapshot, scope, direction, relation, include_history)
+        return tuple(self._walk_relationships(ref, edges, depth, limit, fanout) for ref in roots)
+
+    @staticmethod
+    def _walk_relationships(ref, edges, depth, limit, fanout):
         seen, pending, found = {ref}, deque([(ref, ())]), []
         while pending and len(found) < limit:
             origin, path = pending.popleft()

@@ -9,6 +9,8 @@ from __future__ import annotations
 API_FEATURES = frozenset(
     {
         "scoped-relational-discovery",  # SemanticEngine.related
+        "multi-seed-relational-discovery",
+        "current-exact-reads",
         "exact-batch-reads",  # SemanticEngine.read_exact
         "current-publication-preconditions",
         "scoped-source-search-1",  # SemanticEngine.search_sources
