@@ -8,6 +8,7 @@ import math
 import re
 from collections import defaultdict, deque
 from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -416,6 +417,11 @@ class Transaction(_Snapshot):
             return None
         ref = Ref(*history[-1])
         return self.closure(ref)[ref]
+
+    def adopted_contract(self, scope: str) -> dict | None:
+        """Return the adopted contract from this authorised transaction snapshot."""
+        self.demand(scope, "read")
+        return deepcopy(self._adopted(scope))
 
     def entity(
         self,
