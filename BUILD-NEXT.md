@@ -1,5 +1,10 @@
 # CURRENT NEXT TRANCHE — 10 December 2026 evening — M2.7 one mind, automatic retention and pertinence
 
+## Owner clarification — optional personal attribution (10 December)
+
+[Updated owner direction](https://github.com/gellsmore-svg/Abigail/blob/b79ea0dff2ef0a40b4aed9da2cde83fed389e7d4/design-work/initial-product-iomr/OWNER-DIRECTION-20261210.md). Use existing simplest optional source/contributor metadata or reference to retain and retrieve who supplied information when available. Unknown attribution must not block ordinary retention, and later clarification must preserve original provenance. Support two known contributors and unattributed/relayed statements in one mind. Do not impose new identity architecture or mandatory authentication. Update relevant IOMR requirements via reviewed service.
+
+
 Reviewed branch `codex/m2-relational-memory`, #91 cda178e9. Earlier directions superseded where inconsistent.
 
 ## P0/P1 — simple persistent memory for one evolving mind
