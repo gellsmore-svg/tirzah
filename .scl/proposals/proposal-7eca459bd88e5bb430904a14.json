@@ -2308,7 +2308,7 @@
       "question": {
         "ID": "OQ-017",
         "Question": "Should model identity remain the same as access scope, or become a separate record that scopes can share?",
-        "Context": "M1 implements alternative B (scope as model namespace with pinned references). Alternative C is not built.",
+        "Context": "M1 implements alternative B (scope as model namespace with pinned references). Alternative C is not built. Owner direction 10 Dec 2026: no namespace or identity abstraction without demonstrated need; one mind per store; scope remains the model namespace.",
         "Raised by": "M1 implementation (Claude Opus 5.5)",
         "Date raised": "2026-12-09",
         "Status": "open",
@@ -2364,7 +2364,7 @@
       "question": {
         "ID": "OQ-020",
         "Question": "How should v1 avoid showing whether a chosen key is occupied in an unreadable scope?",
-        "Context": "An explicit write to a hidden occupied global key yields unavailable while a fresh key can be written. Opaque host-assigned keys avoid accepting a caller-selected probe at the host boundary. The low-level global key policy remains open.",
+        "Context": "An explicit write to a hidden occupied global key yields unavailable while a fresh key can be written. Opaque host-assigned keys avoid accepting a caller-selected probe at the host boundary. The low-level global key policy remains open. M2.7 assessment (10 Dec): in current single-mind use no principal both lacks read access and chooses keys, so the signal discloses nothing; deferred. Reopen when a writer with caller-chosen keys shares a store with scopes it cannot read.",
         "Raised by": "M2 relational memory implementation (Codex)",
         "Date raised": "2026-12-10",
         "Status": "open",
@@ -2372,7 +2372,15 @@
         "Owner": "product owner",
         "Blocks": "None",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Evidence and open questions"
+        "Evidence": "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Evidence and open questions; tirzah-m27-key-occupancy:design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md#Can anyone exploit the occupancy signal in current use?"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-m27-key-occupancy",
+        "path": "design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md",
+        "ref": "786c6f8321a0ea6979f469db342e0ab93b48df2c"
       }
     }
   ],
