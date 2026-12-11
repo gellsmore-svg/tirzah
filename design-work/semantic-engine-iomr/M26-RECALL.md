@@ -1,0 +1,9 @@
+# M2.6 scoped graph use
+
+`related_many` reads a bounded series of exact roots from one grant snapshot and scans the scope's active assertions once. One result group corresponds to each root. As in single-root traversal, inaccessible and stale assertion closures are removed before neighbour selection. Consumers can recheck the exact selected path with `read_exact(current=True)`; explicitly historical use remains available with the default flag.
+
+Abigail's native graph recall at `fe6c8721c5b047b64f932c9a53a351eefcf64887` reached `independent-log@1` in the first ordinary recall call. The same-model lexical-only profile reached the source on the third query. The first lexical query had no overlap with that exact ground. Both retrieved a discarded draft, so removing distraction still needs an applicability judgement in the consumer. This is one behavioural case.
+
+A local JSON comparison used 512 source records, four active assertions, four roots and 11 timed iterations per condition. Four separate reads took 3.695 ms median. One batch took 0.937 ms median. Both produced three candidates per root. The small graph and local storage limit generalisation. The broader suite passed 1,201 tests, with 33 skipped and 12 expected failures.
+
+Explicit source keys remain store-global. The collision control shows that a write can distinguish prior occupancy even when the earlier source is not readable. Opaque operator-owned keys and namespace prefixes reduce accidental collision without changing legacy identity. Scoped identity or a separate untrusted-write allocation contract needs a migration review before exposure. The existing pending model already addresses exact authorised discovery and publication preconditions. Reviewed SCL previewed it on the exact prior revision with zero findings. [Pending model evidence](M2-RELATIONAL-MEMORY.md)

@@ -856,9 +856,10 @@
           "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review. Tranche 2 adds the candidate that score components stay separate and that the engine does not choose a winning interpretation. Numeric bounds remain OQ-003.",
           "evidence": [
             "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
-            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Separate scores"
+            "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Separate scores",
+            "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Discovery and provenance"
           ],
-          "acceptance": "Compose a multi-step query over fixture with no engine-owned LLM planner; retrieve exact evidence and scoped graph neighbours, paginate without silent omission, and inspect score provenance or unsupported/degraded search diagnostics. Measure coverage, calls, latency and resource use. An ordering, when requested, still exposes the component scores and does not include denied items.",
+          "acceptance": "Compose a multi-step query over fixture with no engine-owned LLM planner; retrieve exact evidence and scoped graph neighbours, paginate without silent omission, and inspect score provenance or unsupported/degraded search diagnostics. Measure coverage, calls, latency and resource use. An ordering, when requested, still exposes the component scores and does not include denied items. An exact path can disclose its assertion revisions and source grounds, including a related source without lexical overlap. Current and historical reads return distinct exact revisions.",
           "category": "governance"
         }
       }
@@ -1028,9 +1029,10 @@
           "evidence": [
             "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
             "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Transitive access",
-            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation",
+            "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Discovery and provenance"
           ],
-          "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates. Compare a denied ground of a ground with an absent-ground control. An allowed endpoint or alternative ground does not make a restricted derivation eligible for discovery or portable selection.",
+          "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates. Compare a denied ground of a ground with an absent-ground control. An allowed endpoint or alternative ground does not make a restricted derivation eligible for discovery or portable selection. A denied transitive ground does not consume visible fan-out; revocation applies to historical and current paths.",
           "category": "governance"
         }
       }
@@ -1057,9 +1059,10 @@
           "basis": "inferred",
           "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Publication and history"
           ],
-          "acceptance": "Attempt invalid reference, unauthorised update, stale revision and conflicting concurrent changes; reject with appropriate non-leaking diagnostics and preserve state. A valid authorised change records its origin and revision.",
+          "acceptance": "Attempt invalid reference, unauthorised update, stale revision and conflicting concurrent changes; reject with appropriate non-leaking diagnostics and preserve state. A valid authorised change records its origin and revision. Recheck exact current dependencies inside the transaction when a publication states them; concurrent revocation or correction prevents the write.",
           "category": "governance"
         }
       }
@@ -2305,7 +2308,7 @@
       "question": {
         "ID": "OQ-017",
         "Question": "Should model identity remain the same as access scope, or become a separate record that scopes can share?",
-        "Context": "M1 implements alternative B (scope as model namespace with pinned references). Alternative C is not built.",
+        "Context": "M1 implements alternative B (scope as model namespace with pinned references). Alternative C is not built. Owner direction 10 Dec 2026: no namespace or identity abstraction without demonstrated need; one mind per store; scope remains the model namespace.",
         "Raised by": "M1 implementation (Claude Opus 5.5)",
         "Date raised": "2026-12-09",
         "Status": "open",
@@ -2346,6 +2349,38 @@
         "Blocks": "None",
         "Resolution": "unresolved",
         "Evidence": "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Limits and open questions"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-m2-relational-evidence",
+        "path": "design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md",
+        "ref": "f82a197786b13cf1736ce4924aa3b8efdd912dec"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-020",
+        "Question": "How should v1 avoid showing whether a chosen key is occupied in an unreadable scope?",
+        "Context": "An explicit write to a hidden occupied global key yields unavailable while a fresh key can be written. Opaque host-assigned keys avoid accepting a caller-selected probe at the host boundary. The low-level global key policy remains open. M2.7 assessment (10 Dec): in current single-mind use no principal both lacks read access and chooses keys, so the signal discloses nothing; deferred. Reopen when a writer with caller-chosen keys shares a store with scopes it cannot read.",
+        "Raised by": "M2 relational memory implementation (Codex)",
+        "Date raised": "2026-12-10",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "product owner",
+        "Blocks": "None",
+        "Resolution": "unresolved",
+        "Evidence": "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Evidence and open questions; tirzah-m27-key-occupancy:design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md#Can anyone exploit the occupancy signal in current use?"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "tirzah-m27-key-occupancy",
+        "path": "design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md",
+        "ref": "786c6f8321a0ea6979f469db342e0ab93b48df2c"
       }
     }
   ],
