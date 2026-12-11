@@ -4,6 +4,14 @@
     {
       "op": "declare_source",
       "source": {
+        "alias": "m28-tirzah-verified",
+        "path": "tests/test_relational_discovery.py",
+        "ref": "e82515fc62405ce3ffb349ebfa86ea4616a9059c"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
         "alias": "tirzah-semantic-engine-design",
         "path": "design-work/semantic-engine-iomr/design-basis.md",
         "ref": "2026-12-07-discussion-candidate"
@@ -346,9 +354,10 @@
           "basis": "inferred",
           "inference": "Candidate derivation from the owner-agreed clean-sheet direction in the design basis; wording and acceptance remain for review.",
           "evidence": [
-            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation"
+            "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
+            "m28-tirzah-verified:tests/test_relational_discovery.py#L163"
           ],
-          "acceptance": "After a source revision and a semantic-only edit, inspect previous source reference under authorised historical access or explicit unavailable result; ordinary current lookup cannot silently substitute a different revision. Source bytes and digest remain unchanged by semantic-only edit.",
+          "acceptance": "After a source revision and a semantic-only edit, inspect previous source reference under authorised historical access or explicit unavailable result; ordinary current lookup cannot silently substitute a different revision. Source bytes and digest remain unchanged by semantic-only edit. When a consumer revises a source and reasserts a relationship, current discovery resolves the new grounds while prior assertion spans remain historical.",
           "category": "governance"
         }
       }
