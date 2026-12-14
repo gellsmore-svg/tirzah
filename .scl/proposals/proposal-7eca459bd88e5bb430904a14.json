@@ -2382,6 +2382,59 @@
         "path": "design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md",
         "ref": "786c6f8321a0ea6979f469db342e0ab93b48df2c"
       }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "owner-programme-2026-12-14",
+        "path": "design-work/semantic-engine-iomr/owner-programme-2026-12-14.md",
+        "ref": "owner-programme-2026-12-14"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-separate-semantic-ledger",
+        "type": "Requirement",
+        "name": "Separate semantic ledger",
+        "description": "Tirzah SHALL provide a separately identifiable store that a consumer can open as an isolated instance. Entities and ordered sequences in that store SHALL be immutable. Assertions SHALL be versioned so that an earlier assertion remains readable when a later one supersedes it. A query page SHALL state whether it contains every match for that query. A consumer SHALL be able to register constraints on what the store accepts. The store SHALL NOT contain a consumer's domain vocabulary. This store SHALL NOT retire the portable JSON mode, the document store, or the requirement that a consumer contract can keep revised entity attributes.",
+        "status": "partial",
+        "metadata": {
+          "basis": "inferred",
+          "acceptance": "Two instances opened on one file do not read each other's entities. An entity written once cannot be replaced. Superseding an assertion leaves the earlier assertion readable. A page reports whether the returned rows are the full match set. A constraint registered by the consumer can refuse a write. A stored record does not need a consumer's domain term to be valid. The portable JSON requirement and the typed entity-attribute requirement remain in force.",
+          "inference": "Inferred from the owner programme of 2026-12-14, which asks for a separately identifiable semantic database where necessary and says not to retire the existing implementation or unapproved candidate models. The same programme says a generic capability stays in the product that owns it. The later instruction that day says an implementation convenience is not an authoritative requirement, and that an agent inference stays distinct from an owner statement. This record was written after a store module already existed. It governs from here. It does not adopt that module's engine, digest, journal mode or table names. requirement-portable-json-persistence, requirement-typed-entity-attributes and requirement-scoped-paged-discovery stay as they are.",
+          "evidence": [
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#separately identifiable semantic",
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#Do not prematurely retire"
+          ],
+          "gaps": "The module written before this record is a partial realisation. It does not fulfil requirement-typed-entity-attributes or requirement-scoped-paged-discovery. Which store owns entity-attribute revision is an open question. Storage engine, digest algorithm and file layout are not part of this requirement."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-separate-semantic-ledger-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-separate-semantic-ledger",
+        "to": "model-exact-evidence",
+        "rationale": "This requirement constrains that interaction."
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "Question": "Which store is responsible for revising entity attributes under requirement-typed-entity-attributes, given that the separate store keeps entities immutable and versions assertions instead?",
+        "Context": "The owner programme asks for typed entities and, where necessary, a separately identifiable store, and it says not to retire the existing implementation or the unapproved candidate models. The inferred separate-store requirement keeps entities immutable. That does not fulfil requirement-typed-entity-attributes. This question keeps both requirements in force and the conflict visible.",
+        "Raised by": "Corpus programme",
+        "Date raised": "2026-12-14",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "Product maintainer",
+        "Blocks": "requirement-separate-semantic-ledger, requirement-typed-entity-attributes",
+        "Resolution": "unresolved",
+        "Evidence": "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#separately identifiable semantic"
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",

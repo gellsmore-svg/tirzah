@@ -1,0 +1,221 @@
+"""Generic ledger behaviour. No domain vocabulary."""
+
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+
+from tirzah.ledger import Conflict, Ledger, LedgerError
+
+
+def _open(tmp_path) -> Ledger:
+    ledger = Ledger(tmp_path / "ledger.sqlite")
+    ledger.create_instance("one", config={"consumer": "test"}, authority="tester")
+    return ledger
+
+
+def test_instances_are_isolated_and_idempotent(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.create_instance("one", config={"consumer": "test"}, authority="tester")
+    ledger.create_instance("two", config={"consumer": "other"}, authority="tester")
+    provenance = {"source": "fixture"}
+    ledger.put_entity(
+        "one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance
+    )
+    assert ledger.get_entity("two", "item-1") is None
+    again = ledger.get_entity("one", "item-1")
+    assert again is not None
+    assert again["payload"]["name"] == "alpha"
+    with pytest.raises(Conflict):
+        ledger.create_instance("one", config={"consumer": "changed"}, authority="tester")
+
+
+def test_observed_evidence_cannot_be_superseded(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.add_assertion(
+        "one",
+        "fact-1",
+        subject_id="item-1",
+        predicate="colour",
+        literal="red",
+        epistemic_class="observed",
+        authority="tester",
+        provenance=provenance,
+    )
+    with pytest.raises(LedgerError, match="observed"):
+        ledger.supersede(
+            "one",
+            "fact-1",
+            replacement_id="fact-2",
+            literal="blue",
+            epistemic_class="derived",
+            authority="tester",
+            provenance=provenance,
+        )
+    page = ledger.query_assertions("one", subject_id="item-1", status="active")
+    assert page.total == 1
+    assert page.complete is True
+    assert page.rows[0]["literal"] == "red"
+
+
+def test_non_observed_supersession_keeps_history(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.add_assertion(
+        "one",
+        "fact-1",
+        subject_id="item-1",
+        predicate="label",
+        literal="first",
+        epistemic_class="proposed",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.supersede(
+        "one",
+        "fact-1",
+        replacement_id="fact-2",
+        literal="second",
+        epistemic_class="accepted",
+        authority="reviewer",
+        provenance={"source": "review"},
+    )
+    active = ledger.query_assertions("one", subject_id="item-1", status="active")
+    old = ledger.query_assertions("one", subject_id="item-1", status="superseded")
+    assert [row["literal"] for row in active.rows] == ["second"]
+    assert [row["literal"] for row in old.rows] == ["first"]
+    assert active.rows[0]["supersedes"] == "fact-1"
+
+
+def test_query_page_reports_completeness(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    for index in range(5):
+        ledger.put_entity(
+            "one",
+            f"item-{index}",
+            "item",
+            {"n": index},
+            authority="tester",
+            provenance=provenance,
+        )
+        ledger.add_assertion(
+            "one",
+            f"fact-{index}",
+            subject_id=f"item-{index}",
+            predicate="kind",
+            literal="same",
+            epistemic_class="derived",
+            authority="tester",
+            provenance=provenance,
+        )
+    page = ledger.subjects_matching(
+        "one",
+        [{"predicate": "kind", "literal": "same"}],
+        limit=2,
+        offset=0,
+    )
+    assert page.total == 5
+    assert page.complete is False
+    assert len(page.rows) == 2
+    rest = ledger.subjects_matching(
+        "one",
+        [{"predicate": "kind", "literal": "same"}],
+        limit=10,
+        offset=2,
+    )
+    assert rest.complete is True
+    assert rest.total == 5
+
+
+def test_traversal_is_directional(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    for entity_id in ("left", "right"):
+        ledger.put_entity("one", entity_id, "item", {}, authority="tester", provenance=provenance)
+    ledger.add_assertion(
+        "one",
+        "link-1",
+        subject_id="left",
+        predicate="joins",
+        object_id="right",
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    outward = ledger.traverse("one", "left", "joins", direction="out")
+    inward = ledger.traverse("one", "right", "joins", direction="in")
+    assert outward.rows[0]["object_id"] == "right"
+    assert inward.rows[0]["subject_id"] == "left"
+
+
+def test_extension_rows_do_not_cross_instances(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.create_instance("two", config={"consumer": "other"}, authority="tester")
+    ledger.create_extension_table("x_mark", (("label", "TEXT"), ("n", "INTEGER")))
+    ledger.create_extension_index("idx_mark_label", "x_mark", ("label",))
+    ledger.extension_replace("x_mark", "one", [{"label": "a", "n": 1}, {"label": "b", "n": 2}])
+    ledger.extension_insert("x_mark", "two", [{"label": "a", "n": 9}])
+    page = ledger.extension_query("x_mark", "one", {"label": "a"})
+    assert page.total == 1
+    assert page.rows[0]["n"] == 1
+    assert page.complete is True
+
+
+def test_backup_reopens(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_blob("one", b"abc", media_type="text/plain", provenance=provenance, authority="tester")
+    destination = tmp_path / "copy.sqlite"
+    ledger.backup(destination)
+    ledger.close()
+    copy = Ledger(destination)
+    row = copy._conn.execute("SELECT content FROM blobs").fetchone()
+    assert bytes(row["content"]) == b"abc"
+    copy.close()
+
+
+def test_entity_body_is_immutable(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    with pytest.raises(Conflict):
+        ledger.put_entity("one", "item-1", "item", {"name": "beta"}, authority="tester", provenance=provenance)
+
+
+def test_constraint_can_reject_a_write(tmp_path):
+    ledger = _open(tmp_path)
+
+    def reject_type(_instance, operation, record):
+        if operation == "put_entity" and record["entity_type"] == "forbidden":
+            raise LedgerError("type is not allowed")
+
+    ledger.register_constraint(reject_type)
+    with pytest.raises(LedgerError, match="not allowed"):
+        ledger.put_entity("one", "item-1", "forbidden", {}, authority="tester", provenance={"source": "x"})
+
+
+def test_backup_refuses_an_existing_destination(tmp_path):
+    ledger = _open(tmp_path)
+    destination = tmp_path / "copy.sqlite"
+    destination.write_bytes(b"already")
+    with pytest.raises(LedgerError, match="already exists"):
+        ledger.backup(destination)
+    assert destination.read_bytes() == b"already"
+
+
+def test_database_file_is_sqlite(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.close()
+    connection = sqlite3.connect(tmp_path / "ledger.sqlite")
+    tables = {
+        row[0]
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    connection.close()
+    assert {"instances", "entities", "assertions", "blobs", "sequence_members"} <= tables

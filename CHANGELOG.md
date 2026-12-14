@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `tirzah.ledger`: a SQLite store for instances, immutable entities, versioned assertions, sequences, consumer extension tables, and backup. It does not replace document memory, and it has no domain vocabulary. See `docs/ledger.md`. The governing record is the unapproved `requirement-separate-semantic-ledger`. The database engine is not that requirement.
+
 ### Fixed
 - Codex CLI adds `sudo` only when `codex_sudo` is true. An unprivileged failure stays unprivileged.
 - Web research connects to the address it checked, and refuses shared, multicast, and embedded non-public addresses.
