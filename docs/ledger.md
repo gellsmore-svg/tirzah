@@ -28,7 +28,21 @@ columns, and they are keyed by instance so two consumers do not see each
 other's rows. They are for derived indexes. They are not evidence.
 
 `backup` uses SQLite's backup API and refuses a destination that already
-exists. `integrity` returns structural counts. A consumer may register a
+exists. `export_records` writes one JSON object per line and `import_records`
+opens a new ledger from that file. The file is not one snapshot document and
+has no collection-size limit. Extension rows are left out because they are
+derived indexes. A consumer constraint is not in the file; register it again
+after import. An interrupted file, one with no end marker, is refused and the
+destination is removed.
+
+`tirzah.record_log` is an append-only log of the same facts. The log is
+authoritative. `index.sqlite` beside it is a derived index and is rebuilt
+when the manifest does not match the log. Closing and opening the directory
+needs no database server. A failed transaction appends nothing. This log does
+not replace document memory, and it does not raise the experimental semantic
+snapshot limit. The unapproved record is `requirement-ledger-record-interchange`.
+
+`integrity` returns structural counts. A consumer may register a
 constraint. The constraint sees the operation and the record. It does not
 give the ledger a domain vocabulary.
 

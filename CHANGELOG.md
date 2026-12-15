@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `tirzah.ledger`: a SQLite store for instances, immutable entities, versioned assertions, sequences, consumer extension tables, and backup. It does not replace document memory, and it has no domain vocabulary. See `docs/ledger.md`. The governing record is the unapproved `requirement-separate-semantic-ledger`. The database engine is not that requirement.
+- Ledger records can be exported and imported as one JSON object per line. Identities, assertions, superseded history, sequences, blobs, revisions and provenance survive. Derived extension rows are omitted. `tirzah.record_log` keeps an append-only log as the authoritative portable file and rebuilds its SQLite index from that log. The experimental 1 MiB semantic snapshot limit is unchanged.
 
 ### Fixed
 - Codex CLI adds `sudo` only when `codex_sudo` is true. An unprivileged failure stays unprivileged.

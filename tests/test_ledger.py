@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 
 from tirzah.ledger import Conflict, Ledger, LedgerError
+from tirzah.record_log import RecordLog
 
 
 def _open(tmp_path) -> Ledger:
@@ -207,6 +209,207 @@ def test_backup_refuses_an_existing_destination(tmp_path):
     with pytest.raises(LedgerError, match="already exists"):
         ledger.backup(destination)
     assert destination.read_bytes() == b"already"
+
+
+def test_record_interchange_preserves_history_and_reopens(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture", "note": "kept"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.put_entity("one", "item-2", "item", {"name": "beta"}, authority="tester", provenance=provenance)
+    digest = ledger.put_blob(
+        "one", b"evidence", media_type="text/plain", provenance=provenance, authority="tester"
+    )
+    ledger.add_assertion(
+        "one",
+        "fact-1",
+        subject_id="item-1",
+        predicate="label",
+        literal={"text": "first"},
+        epistemic_class="proposed",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.supersede(
+        "one",
+        "fact-1",
+        replacement_id="fact-2",
+        literal={"text": "second"},
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.add_assertion(
+        "one",
+        "fact-3",
+        subject_id="item-1",
+        predicate="seen",
+        literal="red",
+        epistemic_class="observed",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.set_sequence("one", "order", ["item-1", "item-2"], authority="tester", provenance=provenance)
+    portable = RecordLog.open(tmp_path / "portable")
+    _populate(portable)
+    assert _view(portable) == _view(ledger)
+    portable.close()
+    index = tmp_path / "portable" / "index.sqlite"
+    index.unlink()
+    for suffix in ("-wal", "-shm"):
+        Path(str(index) + suffix).unlink(missing_ok=True)
+    reopened = RecordLog.open(tmp_path / "portable")
+    assert _view(reopened) == _view(ledger)
+    assert reopened.get_blob(digest)["content"] == b"evidence"
+    reopened.close()
+    ledger.create_extension_table("x_mark", (("label", "TEXT"),))
+    ledger.extension_insert("x_mark", "one", [{"label": "extension-sentinel-not-evidence"}])
+    original_revision = ledger.get_entity("one", "item-1")["revision"]
+    destination = tmp_path / "records.jsonl"
+    exported = ledger.export_records(destination)
+    text = destination.read_text(encoding="utf-8")
+    assert "extension-sentinel-not-evidence" not in text
+    assert text.startswith('{"authoritative":"these-records"')
+    assert "\n" in text
+    restored = Ledger.import_records(destination, tmp_path / "restored.sqlite")
+    assert _view(restored) == _view(ledger)
+    assert restored.get_entity("one", "item-1")["revision"] == original_revision
+    assert restored.get_entity("one", "item-1")["provenance"]["note"] == "kept"
+    assert restored.get_blob(digest)["content"] == b"evidence"
+    with pytest.raises(LedgerError, match="observed"):
+        restored.supersede(
+            "one",
+            "fact-3",
+            replacement_id="fact-4",
+            literal="blue",
+            epistemic_class="derived",
+            authority="tester",
+            provenance=provenance,
+        )
+
+    def reject_type(_instance, operation, record):
+        if operation == "put_entity" and record["entity_type"] == "forbidden":
+            raise LedgerError("type is not allowed")
+
+    restored.register_constraint(reject_type)
+    with pytest.raises(LedgerError, match="not allowed"):
+        restored.put_entity("one", "nope", "forbidden", {}, authority="tester", provenance=provenance)
+    restored.close()
+    ledger.close()
+    assert exported["records"] > 0
+    assert exported["bytes"] == destination.stat().st_size
+
+
+def test_a_record_file_can_exceed_the_snapshot_limit(tmp_path):
+    from tirzah.experimental.semantic_store import MAX_STATE_BYTES
+
+    ledger = _open(tmp_path)
+    payload = {"note": "n" * 800}
+    provenance = {"source": "fixture"}
+    for number in range(1500):
+        ledger.put_entity(
+            "one", f"item-{number}", "item", payload, authority="tester", provenance=provenance
+        )
+    destination = tmp_path / "records.jsonl"
+    exported = ledger.export_records(destination)
+    assert MAX_STATE_BYTES == 1024 * 1024
+    assert exported["bytes"] > MAX_STATE_BYTES
+    restored = Ledger.import_records(destination, tmp_path / "restored.sqlite")
+    page = restored.query_entities("one", entity_type="item", limit=None)
+    assert page.total == 1500
+    assert page.complete is True
+    restored.close()
+    ledger.close()
+
+
+def test_an_interrupted_record_file_is_not_imported(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance={"source": "fixture"})
+    destination = tmp_path / "records.jsonl"
+    ledger.export_records(destination)
+    lines = destination.read_text(encoding="utf-8").splitlines()
+    destination.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+    target = tmp_path / "restored.sqlite"
+    with pytest.raises(LedgerError, match="end marker"):
+        Ledger.import_records(destination, target)
+    assert not target.exists()
+    assert not Path(str(target) + "-wal").exists()
+    ledger.close()
+
+
+def test_a_failed_record_transaction_appends_nothing(tmp_path):
+    log = RecordLog.open(tmp_path / "portable")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    before = log.log_path.stat().st_size
+    with pytest.raises(LedgerError, match="stop"):
+        with log.transaction():
+            log.put_entity(
+                "one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance={"source": "fixture"}
+            )
+            raise LedgerError("stop")
+    assert log.get_entity("one", "item-1") is None
+    assert log.log_path.stat().st_size == before
+    log.close()
+
+
+def _populate(store) -> None:
+    provenance = {"source": "fixture", "note": "kept"}
+    store.create_instance("one", config={"consumer": "test"}, authority="tester")
+    store.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    store.put_entity("one", "item-2", "item", {"name": "beta"}, authority="tester", provenance=provenance)
+    store.put_blob("one", b"evidence", media_type="text/plain", provenance=provenance, authority="tester")
+    store.add_assertion(
+        "one",
+        "fact-1",
+        subject_id="item-1",
+        predicate="label",
+        literal={"text": "first"},
+        epistemic_class="proposed",
+        authority="tester",
+        provenance=provenance,
+    )
+    store.supersede(
+        "one",
+        "fact-1",
+        replacement_id="fact-2",
+        literal={"text": "second"},
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    store.add_assertion(
+        "one",
+        "fact-3",
+        subject_id="item-1",
+        predicate="seen",
+        literal="red",
+        epistemic_class="observed",
+        authority="tester",
+        provenance=provenance,
+    )
+    store.set_sequence("one", "order", ["item-1", "item-2"], authority="tester", provenance=provenance)
+
+
+def _view(store) -> dict:
+    active = store.query_assertions("one", subject_id="item-1", status="active", limit=None)
+    superseded = store.query_assertions("one", subject_id="item-1", status="superseded", limit=None)
+
+    def rows(page):
+        return [
+            (row["assertion_id"], row["literal"], row["epistemic_class"], row["status"], row["supersedes"])
+            for row in page.rows
+        ]
+
+    first = store.get_entity("one", "item-1")
+    second = store.get_entity("one", "item-2")
+    return {
+        "entities": [
+            (first["payload"], first["provenance"], first["revision"]),
+            (second["payload"], second["provenance"], second["revision"]),
+        ],
+        "active": rows(active),
+        "superseded": rows(superseded),
+        "sequence": store.get_sequence("one", "order")["entity_ids"],
+    }
 
 
 def test_database_file_is_sqlite(tmp_path):

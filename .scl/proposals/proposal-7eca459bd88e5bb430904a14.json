@@ -2435,6 +2435,35 @@
         "Resolution": "unresolved",
         "Evidence": "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#separately identifiable semantic"
       }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-ledger-record-interchange",
+        "type": "Requirement",
+        "name": "Interchange ledger records without a whole-state snapshot",
+        "description": "Tirzah SHALL write a ledger's instances, entities, assertions, sequences, blobs, revisions and provenance as one record per line, and SHALL open that file as a new ledger. The file SHALL NOT be one whole-state document and SHALL NOT impose a one-mebibyte collection limit. Derived extension indexes SHALL be omitted. Consumer constraints SHALL be registered again by the consumer. Tirzah SHALL keep an append-only record log that can be closed and reopened with no database server, and SHALL rebuild a derived SQLite index from that log. This interchange SHALL NOT retire the portable JSON persistence requirement for the semantic engine and SHALL NOT raise that engine's experimental snapshot limit.",
+        "status": "partial",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "The owner programme asks for reproducible derived indexes and historical inspection of assertions, and for a generic store that is not coupled to a biblical vocabulary. A line-oriented ledger file and an append-only log with a rebuildable index are the agent's realisation of that direction for the ledger. They are not a claim that the experimental semantic snapshot has been replaced. This proposal is not approval.",
+          "evidence": [
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#L61-L64"
+          ],
+          "gaps": "The experimental semantic engine still snapshots whole state within 1 MiB. Consumer constraints are not stored in the file. The corpus evidence database has not been exported. Document memory is unchanged.",
+          "acceptance": "A fixture exports to more than one line. Import restores entity identity, payload, provenance, revision, a superseded assertion, an observed assertion that still cannot be superseded, sequence order and blob bytes. An extension row is absent from the file. A file with no end marker is refused and leaves no destination. An append-only log reopened after its index file is removed returns the same entities, assertions and sequence. A failed transaction appends nothing. A record file larger than 1 MiB imports, and the experimental snapshot limit remains 1048576 bytes."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-ledger-record-interchange-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-ledger-record-interchange",
+        "to": "model-exact-evidence",
+        "rationale": "Exact evidence is the interaction whose stored identities, history and provenance this interchange has to preserve."
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",

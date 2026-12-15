@@ -14,8 +14,10 @@ requested window. Retrieval is exhaustive within the filter. It is not ranked.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -33,6 +35,17 @@ EPISTEMIC_CLASSES = (
     "alternative",
 )
 STATUSES = ("active", "superseded")
+RECORD_FORMAT = "tirzah-ledger-records-1"
+_RECORD_KINDS = (
+    "header",
+    "instance",
+    "blob",
+    "blob_use",
+    "entity",
+    "assertion",
+    "sequence_member",
+    "end",
+)
 _IDENT = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _EXTENSION = re.compile(r"^x_[a-z][a-z0-9_]{0,62}$")
 _SQL_TYPE = {"TEXT", "INTEGER"}
@@ -407,6 +420,42 @@ class Ledger:
         ).fetchone()
         return None if row is None else self._entity_dict(row)
 
+    def get_blob(self, digest: str) -> dict[str, Any] | None:
+        digest = _check_ident(digest, "sha256")
+        row = self._conn.execute(
+            "SELECT sha256, nbytes, media_type, content FROM blobs WHERE sha256 = ?",
+            (digest,),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "sha256": row["sha256"],
+            "nbytes": row["nbytes"],
+            "media_type": row["media_type"],
+            "content": bytes(row["content"]),
+        }
+
+    def get_sequence(self, instance_id: str, sequence_id: str) -> dict[str, Any] | None:
+        self._require_instance(instance_id)
+        sequence_id = _check_ident(sequence_id, "sequence_id")
+        rows = self._conn.execute(
+            """
+            SELECT entity_id, authority, provenance, revision FROM sequence_members
+            WHERE instance_id = ? AND sequence_id = ?
+            ORDER BY position
+            """,
+            (instance_id, sequence_id),
+        ).fetchall()
+        if not rows:
+            return None
+        return {
+            "sequence_id": sequence_id,
+            "entity_ids": [row["entity_id"] for row in rows],
+            "authority": rows[0]["authority"],
+            "provenance": json.loads(rows[0]["provenance"]),
+            "revision": rows[0]["revision"],
+        }
+
     def query_entities(
         self,
         instance_id: str,
@@ -687,6 +736,172 @@ class Ledger:
             lambda row: {key: row[key] for key in row.keys() if key != "instance_id"},
         )
 
+    def export_records(self, destination: str | Path) -> dict[str, Any]:
+        """Write one JSON record per line.
+
+        The file is not one snapshot document. Extension tables are omitted
+        because they are derived indexes. Consumer constraints are callables
+        and are not stored; the caller registers them again after import.
+        """
+        target = Path(destination)
+        if target.exists():
+            raise LedgerError(f"record destination already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = Path(str(target) + ".partial")
+        if temporary.exists():
+            raise LedgerError(f"record destination already exists: {temporary}")
+        count = 0
+        own_read = self._depth == 0
+        try:
+            if own_read:
+                self._conn.execute("BEGIN")
+            with temporary.open("w", encoding="utf-8") as handle:
+                handle.write(
+                    _record_line(
+                        {
+                            "format": RECORD_FORMAT,
+                            "kind": "header",
+                            "constraints": "re-register",
+                            "extension_tables": "omitted",
+                            "authoritative": "these-records",
+                        }
+                    )
+                )
+                for row in self._conn.execute("SELECT * FROM instances ORDER BY instance_id"):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "instance",
+                                "instance_id": row["instance_id"],
+                                "config": json.loads(row["config"]),
+                                "authority": row["authority"],
+                                "revision": row["revision"],
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute("SELECT * FROM blobs ORDER BY sha256"):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "blob",
+                                "sha256": row["sha256"],
+                                "nbytes": row["nbytes"],
+                                "media_type": row["media_type"],
+                                "content_b64": base64.b64encode(bytes(row["content"])).decode("ascii"),
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute(
+                    """
+                    SELECT * FROM blob_uses
+                    ORDER BY instance_id, sha256, provenance
+                    """
+                ):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "blob_use",
+                                "instance_id": row["instance_id"],
+                                "sha256": row["sha256"],
+                                "provenance": json.loads(row["provenance"]),
+                                "authority": row["authority"],
+                                "revision": row["revision"],
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute(
+                    "SELECT * FROM entities ORDER BY instance_id, entity_id"
+                ):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "entity",
+                                "instance_id": row["instance_id"],
+                                "entity_id": row["entity_id"],
+                                "entity_type": row["entity_type"],
+                                "payload": json.loads(row["payload"]),
+                                "authority": row["authority"],
+                                "provenance": json.loads(row["provenance"]),
+                                "revision": row["revision"],
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute(
+                    "SELECT * FROM assertions ORDER BY instance_id, assertion_id"
+                ):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "assertion",
+                                "instance_id": row["instance_id"],
+                                "assertion_id": row["assertion_id"],
+                                "subject_id": row["subject_id"],
+                                "predicate": row["predicate"],
+                                "object_id": row["object_id"],
+                                "literal": None if row["literal"] is None else json.loads(row["literal"]),
+                                "epistemic_class": row["epistemic_class"],
+                                "status": row["status"],
+                                "authority": row["authority"],
+                                "provenance": json.loads(row["provenance"]),
+                                "revision": row["revision"],
+                                "supersedes": row["supersedes"],
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute(
+                    """
+                    SELECT * FROM sequence_members
+                    ORDER BY instance_id, sequence_id, position
+                    """
+                ):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "sequence_member",
+                                "instance_id": row["instance_id"],
+                                "sequence_id": row["sequence_id"],
+                                "position": row["position"],
+                                "entity_id": row["entity_id"],
+                                "authority": row["authority"],
+                                "provenance": json.loads(row["provenance"]),
+                                "revision": row["revision"],
+                            }
+                        )
+                    )
+                    count += 1
+                handle.write(_record_line({"kind": "end", "records": count}))
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+        finally:
+            if own_read:
+                self._conn.execute("ROLLBACK")
+        os.replace(temporary, target)
+        return {"format": RECORD_FORMAT, "records": count, "bytes": target.stat().st_size}
+
+    @classmethod
+    def import_records(cls, source: str | Path, destination: str | Path) -> "Ledger":
+        """Open a new ledger from a record file. The destination must not exist."""
+        source = Path(source)
+        destination = Path(destination)
+        if not source.is_file():
+            raise LedgerError(f"record source is missing: {source}")
+        if destination.exists():
+            raise LedgerError(f"record destination already exists: {destination}")
+        ledger = cls(destination)
+        try:
+            _import_records(ledger, source)
+        except Exception:
+            ledger.close()
+            _discard_sqlite(destination)
+            raise
+        return ledger
+
     def backup(self, destination: str | Path) -> None:
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -929,3 +1144,193 @@ class Ledger:
             "revision": row["revision"],
             "supersedes": row["supersedes"],
         }
+
+
+def _record_line(value: dict[str, Any]) -> str:
+    return canonical_json(value) + "\n"
+
+
+def _discard_sqlite(path: Path) -> None:
+    for suffix in ("", "-wal", "-shm"):
+        candidate = Path(str(path) + suffix)
+        if candidate.exists():
+            candidate.unlink()
+
+
+def _import_records(ledger: Ledger, source: Path) -> None:
+    seen_kind = 0
+    count = 0
+    ended = False
+    with ledger.transaction():
+        with source.open(encoding="utf-8") as handle:
+            for line_number, line in enumerate(handle, 1):
+                if not line.endswith("\n") or not line.strip():
+                    raise LedgerError(f"incomplete record at line {line_number}")
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise LedgerError(f"incomplete record at line {line_number}") from exc
+                if not isinstance(record, dict) or record.get("kind") not in _RECORD_KINDS:
+                    raise LedgerError(f"unrecognised record at line {line_number}")
+                kind = record["kind"]
+                if line_number == 1 and kind != "header":
+                    raise LedgerError("record file has no header")
+                order = _RECORD_KINDS.index(kind)
+                if order < seen_kind or (kind == "header" and line_number != 1):
+                    raise LedgerError(f"record {kind} is out of order at line {line_number}")
+                seen_kind = order
+                if ended:
+                    raise LedgerError("records follow the end marker")
+                try:
+                    if kind == "header":
+                        if record.get("format") != RECORD_FORMAT:
+                            raise LedgerError("unrecognised ledger record file")
+                        continue
+                    if kind == "end":
+                        if record.get("records") != count:
+                            raise LedgerError("record count does not match the end marker")
+                        ended = True
+                        continue
+                    _insert_record(ledger, record, line_number)
+                except LedgerError:
+                    raise
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise LedgerError(f"record at line {line_number} is incomplete") from exc
+                count += 1
+        if not ended:
+            raise LedgerError("record file has no end marker")
+        dangling = ledger._conn.execute(
+            """
+            SELECT assertion_id FROM assertions AS later
+            WHERE supersedes IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM assertions AS earlier
+                WHERE earlier.instance_id = later.instance_id
+                  AND earlier.assertion_id = later.supersedes
+            )
+            """
+        ).fetchone()
+        if dangling is not None:
+            raise LedgerError(f"assertion {dangling['assertion_id']} supersedes a missing assertion")
+
+
+def _insert_record(ledger: Ledger, record: dict[str, Any], line_number: int) -> None:
+    kind = record["kind"]
+    try:
+        if kind == "instance":
+            ledger._conn.execute(
+                "INSERT INTO instances(instance_id, config, authority, revision) VALUES (?, ?, ?, ?)",
+                (
+                    record["instance_id"],
+                    canonical_json(record["config"]),
+                    record["authority"],
+                    int(record["revision"]),
+                ),
+            )
+            return
+        if kind == "blob":
+            content = base64.b64decode(record["content_b64"], validate=True)
+            digest = _sha256(content)
+            if digest != record["sha256"] or len(content) != int(record["nbytes"]):
+                raise LedgerError(f"blob digest does not match line {line_number}")
+            ledger._conn.execute(
+                "INSERT INTO blobs(sha256, nbytes, media_type, content) VALUES (?, ?, ?, ?)",
+                (digest, len(content), record["media_type"], content),
+            )
+            return
+        if kind == "blob_use":
+            ledger._conn.execute(
+                """
+                INSERT INTO blob_uses(instance_id, sha256, provenance, authority, revision)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    record["instance_id"],
+                    record["sha256"],
+                    canonical_json(record["provenance"]),
+                    record["authority"],
+                    int(record["revision"]),
+                ),
+            )
+            return
+        if kind == "entity":
+            ledger._conn.execute(
+                """
+                INSERT INTO entities(
+                    instance_id, entity_id, entity_type, payload, authority, provenance, revision
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["instance_id"],
+                    record["entity_id"],
+                    record["entity_type"],
+                    canonical_json(record["payload"]),
+                    record["authority"],
+                    canonical_json(record["provenance"]),
+                    int(record["revision"]),
+                ),
+            )
+            return
+        if kind == "assertion":
+            _insert_assertion(ledger, record, line_number)
+            return
+        if kind == "sequence_member":
+            ledger._conn.execute(
+                """
+                INSERT INTO sequence_members(
+                    instance_id, sequence_id, position, entity_id, authority, provenance, revision
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record["instance_id"],
+                    record["sequence_id"],
+                    int(record["position"]),
+                    record["entity_id"],
+                    record["authority"],
+                    canonical_json(record["provenance"]),
+                    int(record["revision"]),
+                ),
+            )
+            return
+    except sqlite3.IntegrityError as exc:
+        raise LedgerError(f"record at line {line_number} does not fit the ledger") from exc
+    raise LedgerError(f"unrecognised record at line {line_number}")
+
+
+def _insert_assertion(ledger: Ledger, record: dict[str, Any], line_number: int) -> None:
+    object_id = record.get("object_id")
+    literal = record.get("literal")
+    if (object_id is None) == (literal is None):
+        raise LedgerError(f"assertion at line {line_number} needs exactly one of object_id or literal")
+    epistemic_class = record["epistemic_class"]
+    status = record["status"]
+    if epistemic_class not in EPISTEMIC_CLASSES:
+        raise LedgerError(f"unknown epistemic class at line {line_number}")
+    if status not in STATUSES:
+        raise LedgerError(f"unknown status at line {line_number}")
+    if epistemic_class == "observed" and status != "active":
+        raise LedgerError(f"observed evidence at line {line_number} cannot be superseded")
+    try:
+        ledger._conn.execute(
+            """
+            INSERT INTO assertions(
+                instance_id, assertion_id, subject_id, predicate, object_id, literal,
+                epistemic_class, status, authority, provenance, revision, supersedes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                record["instance_id"],
+                record["assertion_id"],
+                record["subject_id"],
+                record["predicate"],
+                object_id,
+                None if literal is None else canonical_json(literal),
+                epistemic_class,
+                status,
+                record["authority"],
+                canonical_json(record["provenance"]),
+                int(record["revision"]),
+                record.get("supersedes"),
+            ),
+        )
+    except sqlite3.IntegrityError as exc:
+        raise LedgerError(f"record at line {line_number} does not fit the ledger") from exc
