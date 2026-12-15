@@ -117,6 +117,8 @@ def commit_ingestion(
         created_at=result.created_at,
         updated_at=result.created_at,
     ).model_dump()
+    if result.local_evidence_generation is not None:
+        document["local_evidence_generation"] = result.local_evidence_generation
     document_id = db.documents.insert_one(document).inserted_id
 
     try:
@@ -184,6 +186,7 @@ def rebuild_document(
                     "title": result.title,
                     "summary": result.summary,
                     "source": source_doc,
+                "local_evidence_generation": result.local_evidence_generation,
                     "ingestion_epoch": ingestion_epoch,
                     "updated_at": result.created_at,
                 }
@@ -346,6 +349,7 @@ def apply_targeted_rebuild(
                 "title": result.title,
                 "summary": result.summary,
                 "source": source_doc if source_doc is not None else result.source.model_dump(),
+                "local_evidence_generation": result.local_evidence_generation,
                 "ingestion_epoch": ingestion_epoch,
                 "updated_at": now,
             }

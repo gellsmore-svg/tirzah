@@ -23,7 +23,9 @@ class IngestionAdapter(Protocol):
 def ingestion_adapter(config: RuntimeConfig | None = None) -> IngestionAdapter:
     name = getattr(config, "ingestion_adapter", "mock") if config else "mock"
     if name == "mock":
-        return MockIngestionAdapter()
+        return MockIngestionAdapter(preserve_source_spans=bool(
+            getattr(config, "local_evidence_at_ingestion", False)
+        ))
     if name in {"llm", "llm_assisted"}:
         if config is None:
             raise ValueError("LLM ingestion adapter requires runtime config.")

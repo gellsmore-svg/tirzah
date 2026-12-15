@@ -14,6 +14,7 @@ runtime:
   # Prefer ollama_http when the Ollama daemon is up but the CLI binary is not.
   answer_adapter: ollama_http
   ingestion_adapter: mock
+  local_evidence_at_ingestion: false  # opt-in for exact UTF-8 text/Markdown citations
   # Review-gated LLM chunking: set ingestion_adapter to "llm". Mock stays default.
   # ingestion_model_adapter: ollama_http   # or ollama_cli | kiro_cli | claude_cli | codex_cli | google_cli | grok_cli | hoglah | mock
   # ingestion_model: gemma3:1b

@@ -506,3 +506,52 @@ def section(title: str, text: str, paragraphs: list[str] | None = None) -> dict[
     paragraphs = [block.strip() for block in text.split("\n\n") if block.strip()]
     section_text = text.strip()
     return {"title": title, "text": section_text, "paragraphs": paragraphs or [section_text]}
+
+
+def parse_positioned_markdown(text: str, fallback_title: str) -> list[dict[str, Any]]:
+    """Extract source sections and paragraphs without rewriting the input.
+
+    Heading and blank lines delimit spans; the code-point offsets come directly
+    from the original line walk, so duplicate passages are not ambiguous.
+    """
+    front_matter = _FRONT_MATTER.match(text)
+    cursor = front_matter.end() if front_matter else 0
+    title = fallback_title
+    sections = []
+    paragraphs: list[tuple[int, int]] = []
+    start: int | None = None
+    last_content_end = cursor
+
+    def finish_paragraph() -> None:
+        nonlocal start
+        if start is not None:
+            paragraphs.append((start, last_content_end))
+            start = None
+
+    def finish_section() -> None:
+        finish_paragraph()
+        if paragraphs:
+            left, right = paragraphs[0][0], paragraphs[-1][1]
+            sections.append({
+                "title": title, "text": text[left:right], "source_span": [left, right],
+                "paragraphs": [text[a:b] for a, b in paragraphs],
+                "paragraph_spans": [list(span) for span in paragraphs],
+            })
+            paragraphs.clear()
+
+    for line in text[cursor:].splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            finish_section()
+            title = stripped.lstrip("#").strip() or fallback_title
+        elif not stripped:
+            finish_paragraph()
+        else:
+            if start is None:
+                start = cursor
+            # Keep the exact whitespace through the end of the content, but
+            # exclude the final line break that separates it from the next span.
+            last_content_end = cursor + len(line.splitlines()[0])
+        cursor += len(line)
+    finish_section()
+    return sections
