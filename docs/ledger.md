@@ -18,9 +18,11 @@ no-op. A replacement uses a new id. The old row stays, with status
 
 Queries return a page with `total`, `offset`, `limit`, and `complete`.
 `complete` means this page reaches the end of the filter. It is not a
-confidence score. `subjects_matching` returns subjects that carry every
-supplied assertion. `traverse` follows one predicate out from a subject or
-back from an object.
+confidence score. `subjects_matching` returns each subject that carries every
+supplied assertion, once, ordered by subject id after the filter is read.
+An ordered read of one subject's assertions uses an index that includes the
+assertion id, so that read does not scan the instance. `traverse` follows
+one predicate out from a subject or back from an object.
 
 Sequences are ordered entity ids. Rewriting a sequence with different members
 is a conflict. Extension tables are named `x_...`, with `TEXT` or `INTEGER`

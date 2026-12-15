@@ -123,7 +123,7 @@ def test_query_page_reports_completeness(tmp_path):
     )
     assert page.total == 5
     assert page.complete is False
-    assert len(page.rows) == 2
+    assert [row["subject_id"] for row in page.rows] == ["item-0", "item-1"]
     rest = ledger.subjects_matching(
         "one",
         [{"predicate": "kind", "literal": "same"}],
@@ -132,6 +132,7 @@ def test_query_page_reports_completeness(tmp_path):
     )
     assert rest.complete is True
     assert rest.total == 5
+    assert [row["subject_id"] for row in rest.rows] == ["item-2", "item-3", "item-4"]
 
 
 def test_traversal_is_directional(tmp_path):

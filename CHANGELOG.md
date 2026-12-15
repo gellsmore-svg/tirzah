@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ledger records can be exported and imported as one JSON object per line. Identities, assertions, superseded history, sequences, blobs, revisions and provenance survive. Derived extension rows are omitted. `tirzah.record_log` keeps an append-only log as the authoritative portable file and rebuilds its SQLite index from that log. The experimental 1 MiB semantic snapshot limit is unchanged.
 
 ### Fixed
+- A lookup of one subject's assertions, ordered by assertion id, uses `idx_assert_subject_id`. It does not scan the instance. `subjects_matching` reads the predicate filter first and then orders the distinct subject ids. A subject that carries more than one matching assertion is returned once.
 - Codex CLI adds `sudo` only when `codex_sudo` is true. An unprivileged failure stays unprivileged.
 - Web research connects to the address it checked, and refuses shared, multicast, and embedded non-public addresses.
 - The outcome composer assigns field values in the DOM, and preview text is escaped.

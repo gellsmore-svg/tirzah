@@ -566,9 +566,26 @@ class Ledger:
             parts.append(f"SELECT subject_id FROM assertions WHERE {clause}")
             params.extend(local)
         intersect = " INTERSECT ".join(parts)
-        count_sql = f"SELECT COUNT(*) AS n FROM ({intersect})"
-        select_sql = f"SELECT subject_id FROM ({intersect}) ORDER BY subject_id"
-        return self._page(count_sql, params, select_sql, params, limit, offset, lambda row: {"subject_id": row["subject_id"]})
+        # Ordering in SQL makes the planner walk every subject in the instance.
+        # The predicate index answers the filter; the page is ordered afterwards.
+        rows = self._conn.execute(f"SELECT subject_id FROM ({intersect})", params).fetchall()
+        ordered = sorted({row["subject_id"] for row in rows})
+        total = len(ordered)
+        if limit is None:
+            selected = ordered[offset:]
+            page_limit = None
+        else:
+            selected = ordered[offset : offset + limit]
+            page_limit = limit
+        materialised = tuple({"subject_id": item} for item in selected)
+        complete = offset + len(materialised) >= total
+        return QueryPage(
+            total=total,
+            offset=offset,
+            limit=page_limit,
+            complete=complete,
+            rows=materialised,
+        )
 
     def traverse(
         self,
@@ -1002,6 +1019,9 @@ class Ledger:
                 ON assertions(instance_id, predicate, status, literal);
             CREATE INDEX IF NOT EXISTS idx_assert_subject
                 ON assertions(instance_id, subject_id, predicate, status);
+            -- assertion_id keeps ORDER BY assertion_id on this prefix from scanning the primary key.
+            CREATE INDEX IF NOT EXISTS idx_assert_subject_id
+                ON assertions(instance_id, subject_id, predicate, status, assertion_id);
             CREATE INDEX IF NOT EXISTS idx_assert_object
                 ON assertions(instance_id, object_id, predicate, status);
             CREATE TABLE IF NOT EXISTS sequence_members (
