@@ -49,6 +49,8 @@ _RECORD_KINDS = (
     "end",
 )
 _IDENT = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
+# Above this many matches, a short page is cheaper in key order than as a sort.
+_SORT_LIMIT = 50_000
 _EXTENSION = re.compile(r"^x_[a-z][a-z0-9_]{0,62}$")
 _SQL_TYPE = {"TEXT", "INTEGER"}
 
@@ -65,6 +67,20 @@ class Conflict(LedgerError):
 
 class ConstraintRejected(LedgerError):
     """A consumer constraint rejected a write."""
+
+
+def _assertion_order(total: int, limit: int | None) -> str:
+    """Order by assertion id without letting that order choose the plan.
+
+    ``assertion_id`` is the primary key, so SQLite prefers to walk every
+    assertion in the instance and skip the sort. That is right only for a
+    short page of a predicate with very many rows, where the page fills early.
+    Otherwise the filter's own index should answer and the result be sorted.
+    The unary plus keeps the same order and withdraws the key from the plan.
+    """
+    if limit is not None and total > _SORT_LIMIT:
+        return "assertion_id"
+    return "+assertion_id"
 
 
 def canonical_json(value: Any) -> str:
@@ -683,7 +699,10 @@ class Ledger:
         return self._page(
             f"SELECT COUNT(*) AS n FROM assertions WHERE {where}",
             params,
-            f"SELECT * FROM assertions WHERE {where} ORDER BY assertion_id",
+            lambda total: (
+                f"SELECT * FROM assertions WHERE {where} "
+                f"ORDER BY {_assertion_order(total, limit)}"
+            ),
             params,
             limit,
             offset,
@@ -1312,6 +1331,8 @@ class Ledger:
 
     def _page(self, count_sql, count_params, select_sql, select_params, limit, offset, adapt) -> QueryPage:
         total = int(self._conn.execute(count_sql, count_params).fetchone()["n"])
+        if callable(select_sql):
+            select_sql = select_sql(total)
         if limit is None:
             rows = self._conn.execute(select_sql, select_params).fetchall()
             selected = rows[offset:]

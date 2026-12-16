@@ -2483,6 +2483,15 @@
           "gaps": "literals_by_subject reads one predicate for many subjects. Ordering that SQL read by assertion id followed the primary key and scanned every assertion in the instance. On the populated Ed research ledger, the plan for 400 subjects used sqlite_autoindex_assertions_1. Without that SQL order the same shape uses idx_assert_subject_id. A 2626-subject role probe forced through that index returned in 0.020s. The IN plan without the index took 5.470s. tests/test_ledger.py passed 18 tests, including assertion-id order across a chunk of 400 subjects. Numeric bounds remain open. This measurement does not cover every composable read."
         }
       }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-composable-read-primitives",
+      "patch": {
+        "metadata": {
+          "gaps": "literals_by_subject reads one predicate for many subjects. Ordering that SQL read by assertion id followed the primary key and scanned every assertion in the instance. On the populated Ed research ledger, the plan for 400 subjects used sqlite_autoindex_assertions_1. Without that SQL order the same shape uses idx_assert_subject_id. A 2626-subject role probe forced through that index returned in 0.020s. The IN plan without the index took 5.470s. tests/test_ledger.py passed 18 tests, including assertion-id order across a chunk of 400 subjects. Numeric bounds remain open. This measurement does not cover every composable read. Independent review on 2026-12-16 found the same planning defect in query_assertions: ordering by assertion id made SQLite walk the primary key. On Ed's research copy a 93-row predicate took 40.94 seconds. The read now uses the filter's index when the match count is at most 50,000 or the whole result is wanted, and took 0.0006 seconds. A short page over a larger predicate keeps key order, because sorting it first took 2.01 seconds against 0.003. Both plans return the same rows in the same order."
+        }
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",

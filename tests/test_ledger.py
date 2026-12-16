@@ -557,3 +557,39 @@ def test_database_file_is_sqlite(tmp_path):
     }
     connection.close()
     assert {"instances", "entities", "assertions", "blobs", "sequence_members"} <= tables
+
+
+def test_a_rare_predicate_is_read_from_its_index_in_the_same_order(tmp_path, monkeypatch):
+    """The primary key answers the ordering and would otherwise be walked in full."""
+    from tirzah import ledger as module
+
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {}, authority="tester", provenance=provenance)
+    for number in range(40):
+        ledger.add_assertion(
+            "one",
+            f"a{(number * 7) % 40:02d}",
+            subject_id="item-1",
+            predicate="rare" if number % 10 == 0 else "common",
+            literal=number,
+            epistemic_class="derived",
+            authority="tester",
+            provenance=provenance,
+        )
+    plans = []
+    ledger._conn.set_trace_callback(plans.append)
+    rare = ledger.query_assertions("one", predicate="rare", limit=None)
+    ledger._conn.set_trace_callback(None)
+    selected = next(item for item in plans if item.startswith("SELECT * FROM assertions"))
+    plan = " ".join(
+        str(row["detail"]) for row in ledger._conn.execute("EXPLAIN QUERY PLAN " + selected)
+    )
+    assert "idx_assert_pred" in plan
+    ids = [row["assertion_id"] for row in rare.rows]
+    assert ids == sorted(ids) and rare.total == 4
+
+    sorted_pages = [ledger.query_assertions("one", predicate="common", limit=7, offset=at).rows for at in range(0, 36, 7)]
+    monkeypatch.setattr(module, "_SORT_LIMIT", 0)
+    keyed_pages = [ledger.query_assertions("one", predicate="common", limit=7, offset=at).rows for at in range(0, 36, 7)]
+    assert sorted_pages == keyed_pages
