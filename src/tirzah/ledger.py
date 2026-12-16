@@ -123,6 +123,14 @@ class Ledger:
             raise LedgerError("constraint must be callable")
         self._constraints.append(constraint)
 
+    def has_instance(self, instance_id: str) -> bool:
+        instance_id = _check_ident(instance_id, "instance_id")
+        row = self._conn.execute(
+            "SELECT 1 FROM instances WHERE instance_id = ?",
+            (instance_id,),
+        ).fetchone()
+        return row is not None
+
     def create_instance(self, instance_id: str, *, config: Mapping[str, Any], authority: str) -> None:
         instance_id = _check_ident(instance_id, "instance_id")
         authority = _check_ident(authority, "authority")

@@ -7,7 +7,8 @@ entities mean. The governing requirement is the unapproved record
 table names are this realisation. They are not that requirement.
 
 An instance has a config. Creating it again with the same config is a no-op.
-A different config is a conflict. Entities are immutable. The same id and
+A different config is a conflict. `has_instance` reports whether that instance
+exists and does not create it. Entities are immutable. The same id and
 payload can be written again. A different payload is a conflict. An assertion
 has exactly one of an object id or a literal, an epistemic class, and a
 status of `active` or `superseded`. The classes are `observed`, `derived`,

@@ -33,6 +33,16 @@ def test_instances_are_isolated_and_idempotent(tmp_path):
         ledger.create_instance("one", config={"consumer": "changed"}, authority="tester")
 
 
+def test_has_instance_does_not_create_one(tmp_path):
+    ledger = Ledger(tmp_path / "ledger.sqlite")
+    assert ledger.has_instance("one") is False
+    ledger.create_instance("one", config={"consumer": "test"}, authority="tester")
+    assert ledger.has_instance("one") is True
+    assert ledger.has_instance("two") is False
+    with pytest.raises(LedgerError):
+        ledger.has_instance("")
+
+
 def test_observed_evidence_cannot_be_superseded(tmp_path):
     ledger = _open(tmp_path)
     provenance = {"source": "fixture"}
