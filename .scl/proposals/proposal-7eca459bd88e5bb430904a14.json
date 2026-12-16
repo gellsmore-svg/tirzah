@@ -2464,6 +2464,16 @@
         "to": "model-exact-evidence",
         "rationale": "Exact evidence is the interaction whose stored identities, history and provenance this interchange has to preserve."
       }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-assertion-lifecycle",
+      "patch": {
+        "status": "partial",
+        "metadata": {
+          "gaps": "Ledger.retract withdraws a non-observed assertion, keeps the row with status retracted, and stores the withdrawal authority and provenance. It writes no replacement claim. Observed evidence cannot be retracted. Export, import, and the record log carry the withdrawal. tests/test_ledger.py passed 17 tests. Supersession remains the path that records a replacement. Physical erasure and the wider relationship vocabulary are not this operation."
+        }
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",

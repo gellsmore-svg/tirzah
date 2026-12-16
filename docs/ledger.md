@@ -11,11 +11,13 @@ A different config is a conflict. `has_instance` reports whether that instance
 exists and does not create it. Entities are immutable. The same id and
 payload can be written again. A different payload is a conflict. An assertion
 has exactly one of an object id or a literal, an epistemic class, and a
-status of `active` or `superseded`. The classes are `observed`, `derived`,
-`inferred`, `proposed`, `accepted`, and `alternative`. Observed assertions
-cannot be superseded. A repeated assertion with the same id and body is a
-no-op. A replacement uses a new id. The old row stays, with status
-`superseded`.
+status of `active`, `superseded`, or `retracted`. The classes are `observed`,
+`derived`, `inferred`, `proposed`, `accepted`, and `alternative`. Observed
+assertions cannot be superseded or retracted. A repeated assertion with the
+same id and body is a no-op. A replacement uses a new id. The old row stays,
+with status `superseded`. `retract` withdraws a non-observed assertion and
+records the authority and provenance of that withdrawal. It does not write a
+replacement claim. The old row stays, with status `retracted`.
 
 Queries return a page with `total`, `offset`, `limit`, and `complete`.
 `complete` means this page reaches the end of the filter. It is not a

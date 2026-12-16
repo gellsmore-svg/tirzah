@@ -4,9 +4,10 @@ A SQLite store for stable identities, typed entities, versioned assertions,
 ordered sequences and reproducible extension indexes. It has no domain
 vocabulary. Callers decide what an entity type or a predicate means.
 
-Observed assertions cannot be superseded. A correction of observed evidence is
-a further assertion, not a replacement. Other assertions stay in the file when
-superseded so a later reader can see what was replaced.
+Observed assertions cannot be superseded or retracted. A correction of
+observed evidence is a further assertion, not a replacement. Other assertions
+stay in the file when superseded or retracted so a later reader can see what
+was replaced or withdrawn. Retraction records no replacement claim.
 
 Query pages always report the total and whether the returned rows cover the
 requested window. Retrieval is exhaustive within the filter. It is not ranked.
@@ -34,7 +35,7 @@ EPISTEMIC_CLASSES = (
     "accepted",
     "alternative",
 )
-STATUSES = ("active", "superseded")
+STATUSES = ("active", "superseded", "retracted")
 RECORD_FORMAT = "tirzah-ledger-records-1"
 _RECORD_KINDS = (
     "header",
@@ -43,6 +44,7 @@ _RECORD_KINDS = (
     "blob_use",
     "entity",
     "assertion",
+    "retraction",
     "sequence_member",
     "end",
 )
@@ -375,6 +377,150 @@ class Ledger:
             provenance=provenance,
             supersedes=assertion_id,
         )
+
+    def retract(
+        self,
+        instance_id: str,
+        assertion_id: str,
+        *,
+        authority: str,
+        provenance: Mapping[str, Any],
+    ) -> None:
+        """Withdraw a non-observed assertion without recording a replacement claim.
+
+        The row stays, with status ``retracted``. Observed evidence cannot be
+        retracted. A second retract of the same assertion is refused.
+        """
+        self._require_instance(instance_id)
+        assertion_id = _check_ident(assertion_id, "assertion_id")
+        authority = _check_ident(authority, "authority")
+        provenance = self._provenance(provenance)
+        row = self._conn.execute(
+            """
+            SELECT subject_id, epistemic_class, status
+            FROM assertions WHERE instance_id = ? AND assertion_id = ?
+            """,
+            (instance_id, assertion_id),
+        ).fetchone()
+        if row is None:
+            raise LedgerError(f"unknown assertion {assertion_id}")
+        if row["epistemic_class"] == "observed":
+            raise LedgerError("observed evidence cannot be retracted")
+        if row["status"] != "active":
+            raise LedgerError(f"assertion {assertion_id} is not active")
+        record = {
+            "assertion_id": assertion_id,
+            "subject_id": row["subject_id"],
+            "authority": authority,
+            "provenance": provenance,
+        }
+        self._constrain(instance_id, "retract_assertion", record)
+        with self.transaction():
+            self._conn.execute(
+                """
+                UPDATE assertions SET status = 'retracted'
+                WHERE instance_id = ? AND assertion_id = ?
+                """,
+                (instance_id, assertion_id),
+            )
+            self._conn.execute(
+                """
+                INSERT INTO retractions(instance_id, assertion_id, authority, provenance, revision)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    instance_id,
+                    assertion_id,
+                    authority,
+                    canonical_json(provenance),
+                    self._revision(instance_id),
+                ),
+            )
+
+    def get_assertion(self, instance_id: str, assertion_id: str) -> dict[str, Any] | None:
+        self._require_instance(instance_id)
+        assertion_id = _check_ident(assertion_id, "assertion_id")
+        row = self._conn.execute(
+            "SELECT * FROM assertions WHERE instance_id = ? AND assertion_id = ?",
+            (instance_id, assertion_id),
+        ).fetchone()
+        if row is None:
+            return None
+        return self._assertion_dict(row)
+
+    def get_retraction(self, instance_id: str, assertion_id: str) -> dict[str, Any] | None:
+        self._require_instance(instance_id)
+        assertion_id = _check_ident(assertion_id, "assertion_id")
+        row = self._conn.execute(
+            """
+            SELECT authority, provenance, revision
+            FROM retractions WHERE instance_id = ? AND assertion_id = ?
+            """,
+            (instance_id, assertion_id),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "assertion_id": assertion_id,
+            "authority": row["authority"],
+            "provenance": json.loads(row["provenance"]),
+            "revision": row["revision"],
+        }
+
+    def subject_ids(
+        self,
+        instance_id: str,
+        *,
+        predicate: str,
+        status: str = "active",
+    ) -> list[str]:
+        """Distinct subjects that carry one predicate. The predicate value is not returned."""
+        self._require_instance(instance_id)
+        predicate = _check_ident(predicate, "predicate")
+        if status not in STATUSES:
+            raise LedgerError(f"unknown status {status!r}")
+        rows = self._conn.execute(
+            """
+            SELECT DISTINCT subject_id FROM assertions
+            WHERE instance_id = ? AND predicate = ? AND status = ?
+            ORDER BY subject_id
+            """,
+            (instance_id, predicate, status),
+        ).fetchall()
+        return [row["subject_id"] for row in rows]
+
+    def literals_by_subject(
+        self,
+        instance_id: str,
+        subject_ids: Sequence[str],
+        *,
+        predicate: str,
+        status: str | None = "active",
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Active assertions for many subjects of one predicate, in one read per chunk."""
+        self._require_instance(instance_id)
+        predicate = _check_ident(predicate, "predicate")
+        if status is not None and status not in STATUSES:
+            raise LedgerError(f"unknown status {status!r}")
+        cleaned = [_check_ident(subject_id, "subject_id") for subject_id in subject_ids]
+        grouped: dict[str, list[dict[str, Any]]] = {subject_id: [] for subject_id in cleaned}
+        if not cleaned:
+            return grouped
+        for start in range(0, len(cleaned), 400):
+            part = cleaned[start : start + 400]
+            marks = ", ".join("?" for _ in part)
+            clauses = f"instance_id = ? AND predicate = ? AND subject_id IN ({marks})"
+            params: list[Any] = [instance_id, predicate, *part]
+            if status is not None:
+                clauses += " AND status = ?"
+                params.append(status)
+            rows = self._conn.execute(
+                f"SELECT * FROM assertions WHERE {clauses} ORDER BY assertion_id",
+                params,
+            ).fetchall()
+            for row in rows:
+                grouped[row["subject_id"]].append(self._assertion_dict(row))
+        return grouped
 
     def set_sequence(
         self,
@@ -880,6 +1026,25 @@ class Ledger:
                     count += 1
                 for row in self._conn.execute(
                     """
+                    SELECT * FROM retractions
+                    ORDER BY instance_id, assertion_id
+                    """
+                ):
+                    handle.write(
+                        _record_line(
+                            {
+                                "kind": "retraction",
+                                "instance_id": row["instance_id"],
+                                "assertion_id": row["assertion_id"],
+                                "authority": row["authority"],
+                                "provenance": json.loads(row["provenance"]),
+                                "revision": row["revision"],
+                            }
+                        )
+                    )
+                    count += 1
+                for row in self._conn.execute(
+                    """
                     SELECT * FROM sequence_members
                     ORDER BY instance_id, sequence_id, position
                     """
@@ -1032,6 +1197,16 @@ class Ledger:
                 ON assertions(instance_id, subject_id, predicate, status, assertion_id);
             CREATE INDEX IF NOT EXISTS idx_assert_object
                 ON assertions(instance_id, object_id, predicate, status);
+            CREATE TABLE IF NOT EXISTS retractions (
+                instance_id TEXT NOT NULL,
+                assertion_id TEXT NOT NULL,
+                authority TEXT NOT NULL,
+                provenance TEXT NOT NULL,
+                revision INTEGER NOT NULL,
+                PRIMARY KEY (instance_id, assertion_id),
+                FOREIGN KEY (instance_id, assertion_id)
+                    REFERENCES assertions(instance_id, assertion_id)
+            );
             CREATE TABLE IF NOT EXISTS sequence_members (
                 instance_id TEXT NOT NULL,
                 sequence_id TEXT NOT NULL,
@@ -1239,6 +1414,34 @@ def _import_records(ledger: Ledger, source: Path) -> None:
         ).fetchone()
         if dangling is not None:
             raise LedgerError(f"assertion {dangling['assertion_id']} supersedes a missing assertion")
+        missing_reason = ledger._conn.execute(
+            """
+            SELECT assertion_id FROM assertions
+            WHERE status = 'retracted' AND NOT EXISTS (
+                SELECT 1 FROM retractions
+                WHERE retractions.instance_id = assertions.instance_id
+                  AND retractions.assertion_id = assertions.assertion_id
+            )
+            """
+        ).fetchone()
+        if missing_reason is not None:
+            raise LedgerError(
+                f"retracted assertion {missing_reason['assertion_id']} has no retraction record"
+            )
+        orphan = ledger._conn.execute(
+            """
+            SELECT assertion_id FROM retractions
+            WHERE NOT EXISTS (
+                SELECT 1 FROM assertions
+                WHERE assertions.instance_id = retractions.instance_id
+                  AND assertions.assertion_id = retractions.assertion_id
+                  AND assertions.status = 'retracted'
+                  AND assertions.epistemic_class != 'observed'
+            )
+            """
+        ).fetchone()
+        if orphan is not None:
+            raise LedgerError(f"retraction {orphan['assertion_id']} does not withdraw an assertion")
 
 
 def _insert_record(ledger: Ledger, record: dict[str, Any], line_number: int) -> None:
@@ -1301,6 +1504,9 @@ def _insert_record(ledger: Ledger, record: dict[str, Any], line_number: int) -> 
         if kind == "assertion":
             _insert_assertion(ledger, record, line_number)
             return
+        if kind == "retraction":
+            _insert_retraction(ledger, record, line_number)
+            return
         if kind == "sequence_member":
             ledger._conn.execute(
                 """
@@ -1336,7 +1542,7 @@ def _insert_assertion(ledger: Ledger, record: dict[str, Any], line_number: int) 
     if status not in STATUSES:
         raise LedgerError(f"unknown status at line {line_number}")
     if epistemic_class == "observed" and status != "active":
-        raise LedgerError(f"observed evidence at line {line_number} cannot be superseded")
+        raise LedgerError(f"observed evidence at line {line_number} cannot be inactive")
     try:
         ledger._conn.execute(
             """
@@ -1362,3 +1568,22 @@ def _insert_assertion(ledger: Ledger, record: dict[str, Any], line_number: int) 
         )
     except sqlite3.IntegrityError as exc:
         raise LedgerError(f"record at line {line_number} does not fit the ledger") from exc
+
+
+def _insert_retraction(ledger: Ledger, record: dict[str, Any], line_number: int) -> None:
+    try:
+        ledger._conn.execute(
+            """
+            INSERT INTO retractions(instance_id, assertion_id, authority, provenance, revision)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                record["instance_id"],
+                record["assertion_id"],
+                record["authority"],
+                canonical_json(record["provenance"]),
+                int(record["revision"]),
+            ),
+        )
+    except (sqlite3.IntegrityError, KeyError, TypeError) as exc:
+        raise LedgerError(f"retraction at line {line_number} does not fit the ledger") from exc

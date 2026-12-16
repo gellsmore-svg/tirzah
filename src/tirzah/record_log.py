@@ -150,6 +150,31 @@ class RecordLog:
             lambda: self._ledger.supersede(instance_id, assertion_id, **fields),
         )
 
+    def retract(
+        self,
+        instance_id: str,
+        assertion_id: str,
+        *,
+        authority: str,
+        provenance: dict[str, Any],
+    ) -> None:
+        operation = {
+            "op": "retract",
+            "instance_id": instance_id,
+            "assertion_id": assertion_id,
+            "authority": authority,
+            "provenance": dict(provenance),
+        }
+        self._mutate(
+            operation,
+            lambda: self._ledger.retract(
+                instance_id,
+                assertion_id,
+                authority=authority,
+                provenance=provenance,
+            ),
+        )
+
     def set_sequence(self, instance_id: str, sequence_id: str, entity_ids, **fields: Any) -> None:
         operation = {
             "op": "set_sequence",
@@ -329,6 +354,14 @@ def _apply(ledger: Ledger, operation: dict[str, Any]) -> None:
     if kind == "supersede":
         fields = {key: value for key, value in operation.items() if key not in {"op", "instance_id", "assertion_id"}}
         ledger.supersede(operation["instance_id"], operation["assertion_id"], **fields)
+        return
+    if kind == "retract":
+        ledger.retract(
+            operation["instance_id"],
+            operation["assertion_id"],
+            authority=operation["authority"],
+            provenance=operation["provenance"],
+        )
         return
     if kind == "set_sequence":
         fields = {

@@ -103,6 +103,78 @@ def test_non_observed_supersession_keeps_history(tmp_path):
     assert active.rows[0]["supersedes"] == "fact-1"
 
 
+def test_retraction_keeps_the_row_and_writes_no_replacement(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.add_assertion(
+        "one",
+        "fact-observed",
+        subject_id="item-1",
+        predicate="colour",
+        literal="red",
+        epistemic_class="observed",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.add_assertion(
+        "one",
+        "fact-derived",
+        subject_id="item-1",
+        predicate="label",
+        literal="first",
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    with pytest.raises(LedgerError, match="observed"):
+        ledger.retract("one", "fact-observed", authority="tester", provenance={"source": "withdraw"})
+    assert ledger.get_assertion("one", "fact-observed")["status"] == "active"
+    assert ledger.get_retraction("one", "fact-observed") is None
+    ledger.retract("one", "fact-derived", authority="reviewer", provenance={"source": "withdraw", "reason": "no longer held"})
+    assert ledger.get_assertion("one", "fact-derived")["status"] == "retracted"
+    withdrawal = ledger.get_retraction("one", "fact-derived")
+    assert withdrawal["authority"] == "reviewer"
+    assert withdrawal["provenance"]["reason"] == "no longer held"
+    active = ledger.query_assertions("one", subject_id="item-1", predicate="label", status="active")
+    assert active.total == 0
+    assert ledger.subject_ids("one", predicate="label", status="retracted") == ["item-1"]
+    assert ledger.subject_ids("one", predicate="label", status="active") == []
+    with pytest.raises(LedgerError, match="not active"):
+        ledger.retract("one", "fact-derived", authority="reviewer", provenance={"source": "withdraw"})
+    destination = tmp_path / "records.jsonl"
+    ledger.export_records(destination)
+    restored = Ledger.import_records(destination, tmp_path / "restored.sqlite")
+    assert restored.get_assertion("one", "fact-derived")["status"] == "retracted"
+    assert restored.get_retraction("one", "fact-derived")["provenance"]["source"] == "withdraw"
+    assert restored.get_assertion("one", "fact-observed")["literal"] == "red"
+    restored.close()
+    log = RecordLog.open(tmp_path / "portable")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    log.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    log.add_assertion(
+        "one",
+        "fact-derived",
+        subject_id="item-1",
+        predicate="label",
+        literal="first",
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    log.retract("one", "fact-derived", authority="reviewer", provenance={"source": "withdraw"})
+    log.close()
+    index = tmp_path / "portable" / "index.sqlite"
+    index.unlink()
+    for suffix in ("-wal", "-shm"):
+        Path(str(index) + suffix).unlink(missing_ok=True)
+    reopened = RecordLog.open(tmp_path / "portable")
+    assert reopened._ledger.get_assertion("one", "fact-derived")["status"] == "retracted"
+    assert reopened._ledger.get_retraction("one", "fact-derived")["authority"] == "reviewer"
+    reopened.close()
+    ledger.close()
+
+
 def test_query_page_reports_completeness(tmp_path):
     ledger = _open(tmp_path)
     provenance = {"source": "fixture"}
