@@ -175,6 +175,58 @@ def test_retraction_keeps_the_row_and_writes_no_replacement(tmp_path):
     ledger.close()
 
 
+def test_literals_by_subject_keeps_assertion_order_across_chunks(tmp_path):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    ledger.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance=provenance)
+    ledger.add_assertion(
+        "one",
+        "fact-b",
+        subject_id="item-1",
+        predicate="label",
+        literal="second",
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    ledger.add_assertion(
+        "one",
+        "fact-a",
+        subject_id="item-1",
+        predicate="label",
+        literal="first",
+        epistemic_class="derived",
+        authority="tester",
+        provenance=provenance,
+    )
+    ids = ["item-1"]
+    for index in range(400):
+        entity_id = f"item-{index:04d}"
+        ids.append(entity_id)
+        ledger.put_entity(
+            "one", entity_id, "item", {"n": index}, authority="tester", provenance=provenance
+        )
+        ledger.add_assertion(
+            "one",
+            f"fact-{index:04d}",
+            subject_id=entity_id,
+            predicate="label",
+            literal=index,
+            epistemic_class="derived",
+            authority="tester",
+            provenance=provenance,
+        )
+    found = ledger.literals_by_subject("one", ["missing", *ids], predicate="label")
+    assert found["missing"] == []
+    assert [row["assertion_id"] for row in found["item-1"]] == ["fact-a", "fact-b"]
+    assert [row["literal"] for row in found["item-1"]] == ["first", "second"]
+    assert len(found) == 402
+    assert found["item-0000"][0]["literal"] == 0
+    assert found["item-0399"][0]["literal"] == 399
+    assert ledger.literals_by_subject("one", [], predicate="label") == {}
+    ledger.close()
+
+
 def test_query_page_reports_completeness(tmp_path):
     ledger = _open(tmp_path)
     provenance = {"source": "fixture"}

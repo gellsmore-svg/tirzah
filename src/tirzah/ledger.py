@@ -509,16 +509,19 @@ class Ledger:
         for start in range(0, len(cleaned), 400):
             part = cleaned[start : start + 400]
             marks = ", ".join("?" for _ in part)
-            clauses = f"instance_id = ? AND predicate = ? AND subject_id IN ({marks})"
-            params: list[Any] = [instance_id, predicate, *part]
+            # subject_id leads so the subject index can answer the chunk.
+            # Ordering by assertion_id in SQL is the primary key. With an IN
+            # list, that plan scans every assertion in the instance.
+            clauses = f"instance_id = ? AND subject_id IN ({marks}) AND predicate = ?"
+            params: list[Any] = [instance_id, *part, predicate]
             if status is not None:
                 clauses += " AND status = ?"
                 params.append(status)
             rows = self._conn.execute(
-                f"SELECT * FROM assertions WHERE {clauses} ORDER BY assertion_id",
+                f"SELECT * FROM assertions WHERE {clauses}",
                 params,
             ).fetchall()
-            for row in rows:
+            for row in sorted(rows, key=lambda item: item["assertion_id"]):
                 grouped[row["subject_id"]].append(self._assertion_dict(row))
         return grouped
 

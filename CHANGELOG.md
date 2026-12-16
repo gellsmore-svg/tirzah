@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A lookup of one subject's assertions, ordered by assertion id, uses `idx_assert_subject_id`. It does not scan the instance. `subjects_matching` reads the predicate filter first and then orders the distinct subject ids. A subject that carries more than one matching assertion is returned once.
+- `literals_by_subject` no longer orders its SQL read by assertion id. That order is the primary key, and a subject list then scanned every assertion in the instance. The subject index answers the chunk. Assertion id order is applied to the rows that come back.
 - Codex CLI adds `sudo` only when `codex_sudo` is true. An unprivileged failure stays unprivileged.
 - Web research connects to the address it checked, and refuses shared, multicast, and embedded non-public addresses.
 - The outcome composer assigns field values in the DOM, and preview text is escaped.

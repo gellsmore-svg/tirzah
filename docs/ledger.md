@@ -24,7 +24,10 @@ Queries return a page with `total`, `offset`, `limit`, and `complete`.
 confidence score. `subjects_matching` returns each subject that carries every
 supplied assertion, once, ordered by subject id after the filter is read.
 An ordered read of one subject's assertions uses an index that includes the
-assertion id, so that read does not scan the instance. `traverse` follows
+assertion id, so that read does not scan the instance. `literals_by_subject`
+reads one predicate for many subjects from the subject index, in chunks, and
+orders each chunk by assertion id afterwards. Ordering that read by assertion
+id in SQL would follow the primary key and scan the instance. `traverse` follows
 one predicate out from a subject or back from an object.
 
 Sequences are ordered entity ids. Rewriting a sequence with different members
