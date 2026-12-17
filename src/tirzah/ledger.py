@@ -768,9 +768,8 @@ class Ledger:
         if len(clauses) > 1:
             def size(entry: tuple[str, list[Any]]) -> int:
                 clause, local = entry
-                return self._conn.execute(
-                    f"SELECT COUNT(*) FROM (SELECT 1 FROM assertions WHERE {clause} LIMIT 5001)", local
-                ).fetchone()[0]
+                # A full count runs on the predicate index alone; a capped one lets two broad filters tie.
+                return self._conn.execute(f"SELECT COUNT(*) FROM assertions WHERE {clause}", local).fetchone()[0]
 
             clauses.sort(key=size)
         driver, driver_params = clauses[0]
@@ -966,6 +965,41 @@ class Ledger:
             offset,
             lambda row: {key: row[key] for key in row.keys() if key != "instance_id"},
         )
+
+    def extension_count(
+        self,
+        name: str,
+        instance_id: str,
+        equals: Mapping[str, Any],
+        *,
+        group_by: str,
+        like: Mapping[str, str] | None = None,
+    ) -> list[tuple[Any, int]]:
+        """Rows per value of one column, for rows matching ``equals`` and the ``like`` patterns.
+
+        A ``like`` pattern uses ``%`` and ``_`` as SQL does; ``!`` escapes them.
+        """
+        self._require_extension(name)
+        self._require_instance(instance_id)
+        clauses = ["instance_id = ?"]
+        params: list[Any] = [instance_id]
+        for column, value in equals.items():
+            if not _IDENT.match(column):
+                raise LedgerError(f"illegal extension column {column!r}")
+            clauses.append(f"{column} = ?")
+            params.append(value)
+        for column, pattern in (like or {}).items():
+            if not _IDENT.match(column):
+                raise LedgerError(f"illegal extension column {column!r}")
+            clauses.append(f"{column} LIKE ? ESCAPE '!'")
+            params.append(pattern)
+        if not _IDENT.match(group_by):
+            raise LedgerError(f"illegal extension column {group_by!r}")
+        rows = self._conn.execute(
+            f"SELECT {group_by} AS value, COUNT(*) AS n FROM {name} WHERE {' AND '.join(clauses)} GROUP BY {group_by} ORDER BY n DESC, value",
+            params,
+        ).fetchall()
+        return [(row["value"], row["n"]) for row in rows]
 
     def export_records(self, destination: str | Path) -> dict[str, Any]:
         """Write one JSON record per line.

@@ -303,6 +303,18 @@ def test_extension_rows_do_not_cross_instances(tmp_path):
     assert page.complete is True
 
 
+def test_extension_count_groups_matching_rows_by_one_column(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.create_instance("two", config={"consumer": "other"}, authority="tester")
+    ledger.create_extension_table("x_pair", (("key", "TEXT"), ("n", "INTEGER")))
+    ledger.extension_replace("x_pair", "one", [{"key": k, "n": 2} for k in ("a\tb", "a\tb", "c\tb", "a\tc", "a_x\tb")])
+    ledger.extension_insert("x_pair", "two", [{"key": "a\tb", "n": 2}])
+    assert ledger.extension_count("x_pair", "one", {"n": 2}, group_by="key", like={"key": "%\tb"}) == [("a\tb", 2), ("a_x\tb", 1), ("c\tb", 1)]
+    assert ledger.extension_count("x_pair", "one", {}, group_by="key", like={"key": "a!_%"}) == [("a_x\tb", 1)]
+    with pytest.raises(LedgerError):
+        ledger.extension_count("x_pair", "one", {}, group_by="key; DROP")
+
+
 def test_backup_reopens(tmp_path):
     ledger = _open(tmp_path)
     provenance = {"source": "fixture"}
