@@ -748,8 +748,7 @@ class Ledger:
             raise LedgerError(f"unknown status {status!r}")
         if not filters:
             raise LedgerError("subjects_matching requires at least one filter")
-        parts: list[str] = []
-        params: list[Any] = []
+        clauses: list[tuple[str, list[Any]]] = []
         for index, item in enumerate(filters):
             predicate = _check_ident(str(item.get("predicate", "")), "predicate")
             clause = "instance_id = ? AND predicate = ? AND status = ?"
@@ -762,12 +761,28 @@ class Ledger:
                 local.append(_check_ident(str(item["object_id"]), "object_id"))
             else:
                 raise LedgerError(f"filter {index} needs a literal or an object_id")
-            parts.append(f"SELECT subject_id FROM assertions WHERE {clause}")
+            clauses.append((clause, local))
+        # The most selective filter drives; each other filter is checked per candidate
+        # through the subject index. Intersecting whole result sets read every subject of
+        # a broad filter (a role shared by most rows) even when another filter names a few.
+        if len(clauses) > 1:
+            def size(entry: tuple[str, list[Any]]) -> int:
+                clause, local = entry
+                return self._conn.execute(
+                    f"SELECT COUNT(*) FROM (SELECT 1 FROM assertions WHERE {clause} LIMIT 5001)", local
+                ).fetchone()[0]
+
+            clauses.sort(key=size)
+        driver, driver_params = clauses[0]
+        sql = f"SELECT a.subject_id FROM assertions a WHERE {' AND '.join('a.' + part.strip() for part in driver.split(' AND '))}"
+        params: list[Any] = list(driver_params)
+        for clause, local in clauses[1:]:
+            correlated = " AND ".join("x." + part.strip() for part in clause.split(" AND "))
+            sql += f" AND EXISTS (SELECT 1 FROM assertions x WHERE x.subject_id = a.subject_id AND {correlated})"
             params.extend(local)
-        intersect = " INTERSECT ".join(parts)
         # Ordering in SQL makes the planner walk every subject in the instance.
         # The predicate index answers the filter; the page is ordered afterwards.
-        rows = self._conn.execute(f"SELECT subject_id FROM ({intersect})", params).fetchall()
+        rows = self._conn.execute(sql, params).fetchall()
         ordered = sorted({row["subject_id"] for row in rows})
         total = len(ordered)
         if limit is None:

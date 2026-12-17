@@ -613,3 +613,23 @@ def test_a_ledger_opened_read_only_reads_and_refuses_writes(tmp_path):
     assert not (tmp_path / "ledger.sqlite-wal").exists()
     with pytest.raises(LedgerError, match="no ledger"):
         Ledger(tmp_path / "missing.sqlite", read_only=True)
+
+
+def test_subjects_matching_gives_the_same_subjects_whichever_filter_is_broad(tmp_path):
+    from tirzah.ledger import Ledger
+
+    ledger = Ledger(tmp_path / "ledger.sqlite")
+    ledger.create_instance("one", config={}, authority="test")
+    for number in range(40):
+        subject = f"s{number}"
+        ledger.put_entity("one", subject, "thing", {"n": number}, authority="test", provenance={"source": "test"})
+        for predicate, value in (("role", "common"), ("group", f"g{number % 8}")):
+            ledger.add_assertion("one", f"a:{subject}:{predicate}", subject_id=subject, predicate=predicate, literal=value,
+                                 epistemic_class="observed", authority="test", provenance={"source": "test"})  # fmt: skip
+    narrow = {"predicate": "group", "literal": "g3"}
+    broad = {"predicate": "role", "literal": "common"}
+    one = ledger.subjects_matching("one", [broad, narrow], limit=None).rows
+    two = ledger.subjects_matching("one", [narrow, broad], limit=None).rows
+    assert [row["subject_id"] for row in one] == [row["subject_id"] for row in two] == ["s11", "s19", "s27", "s3", "s35"]
+    assert ledger.subjects_matching("one", [broad, {"predicate": "group", "literal": "none"}], limit=None).total == 0
+    ledger.close()
