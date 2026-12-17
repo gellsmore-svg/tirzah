@@ -118,12 +118,18 @@ class QueryPage:
         }
 
 
-def _snapshot_uri(path: Path) -> str:
-    """A SQLite URI that opens a file read-only and unchanging, also on a UNC path."""
+def _snapshot_uri(path: Path, *, immutable: bool = True) -> str:
+    """A SQLite URI that opens a file read-only, and unchanging unless told otherwise, also on a UNC path."""
     from urllib.parse import quote
 
     posix = path.resolve().as_posix()
-    return "file://" + ("" if posix.startswith("/") else "/") + quote(posix, safe="/:") + "?mode=ro&immutable=1"
+    return "file://" + ("" if posix.startswith("/") else "/") + quote(posix, safe="/:") + ("?mode=ro&immutable=1" if immutable else "?mode=ro")
+
+
+def _pending_log(path: Path) -> bool:
+    """Whether committed writes still wait in the write-ahead log, outside the main file."""
+    log = Path(str(path) + "-wal")
+    return log.is_file() and log.stat().st_size > 0
 
 
 class Ledger:
@@ -136,14 +142,30 @@ class Ledger:
         journal file, no lock and no schema change, so it can be read from a
         file system where SQLite cannot lock, such as a network share. Every
         write is refused. It assumes that no other process writes the file
-        while it is open; if one does, reads may be inconsistent.
+        while it is open; if one does, reads may be inconsistent. Writes still
+        in the write-ahead log are read through it; where that cannot be done,
+        the ledger is refused rather than shown as it was before them.
         """
         self.path = Path(path)
         self.read_only = read_only
         if read_only:
             if not self.path.is_file():
                 raise LedgerError(f"no ledger at {self.path}")
-            self._conn = sqlite3.connect(_snapshot_uri(self.path), uri=True)
+            if _pending_log(self.path):
+                # An unchanging snapshot ignores the log, and would show the ledger as it was
+                # before those writes without saying so. Read through the log instead.
+                self._conn = sqlite3.connect(_snapshot_uri(self.path, immutable=False), uri=True)
+                try:
+                    self._conn.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()
+                except sqlite3.Error as exc:
+                    self._conn.close()
+                    raise LedgerError(
+                        f"{self.path} has committed writes in its write-ahead log that a read-only snapshot "
+                        f"would not see, and the log cannot be read here ({exc}); open it once with write access "
+                        "on a local disk to fold them in"
+                    ) from exc
+            else:
+                self._conn = sqlite3.connect(_snapshot_uri(self.path), uri=True)
         else:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._conn = sqlite3.connect(self.path)

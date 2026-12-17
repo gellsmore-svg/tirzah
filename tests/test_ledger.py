@@ -658,3 +658,23 @@ def test_subjects_matching_gives_the_same_subjects_whichever_filter_is_broad(tmp
     assert [row["subject_id"] for row in one] == [row["subject_id"] for row in two] == ["s11", "s19", "s27", "s3", "s35"]
     assert ledger.subjects_matching("one", [broad, {"predicate": "group", "literal": "none"}], limit=None).total == 0
     ledger.close()
+
+
+def test_a_read_only_ledger_sees_writes_still_in_the_write_ahead_log(tmp_path):
+    path = tmp_path / "ledger.sqlite"
+    writer = Ledger(path)
+    writer.create_instance("one", config={}, authority="tester")
+    writer.put_entity("one", "first", "item", {"n": 1}, authority="tester", provenance={"source": "fixture"})
+    # The writer stays open, so its writes stay in the log and out of the main file.
+    writer._conn.execute("PRAGMA wal_autocheckpoint = 0")
+    writer.put_entity("one", "second", "item", {"n": 2}, authority="tester", provenance={"source": "fixture"})
+    assert Path(str(path) + "-wal").stat().st_size > 0
+    reader = Ledger(path, read_only=True)
+    assert reader.get_entity("one", "second") is not None
+    reader.close()
+    writer.close()
+    # With the log folded in and gone, the unchanging snapshot is used again.
+    assert not Path(str(path) + "-wal").exists() or Path(str(path) + "-wal").stat().st_size == 0
+    again = Ledger(path, read_only=True)
+    assert again.get_entity("one", "second") is not None
+    again.close()
