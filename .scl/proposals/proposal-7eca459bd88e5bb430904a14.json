@@ -2568,6 +2568,16 @@
         "to": "model-exact-evidence",
         "rationale": "Exact evidence depends on stable identity across stores."
       }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-identity-survives-persistence",
+      "patch": {
+        "status": "partial",
+        "metadata": {
+          "gaps": "Records exported and imported keep their ids (tested in Ed). A ledger can now be opened read-only as an unchanging snapshot (Ledger(read_only=True), 12f6d90), and Ed read the same corpus that way from Windows over a network share with the same ids and results."
+        }
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
