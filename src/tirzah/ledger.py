@@ -966,6 +966,14 @@ class Ledger:
             lambda row: {key: row[key] for key in row.keys() if key != "instance_id"},
         )
 
+    def interrupt(self) -> None:
+        """Stop the statement running on this ledger's connection, from any thread.
+
+        The interrupted call raises ``sqlite3.OperationalError("interrupted")``;
+        the connection stays usable. Nothing is written by an interrupted read.
+        """
+        self._conn.interrupt()
+
     def extension_count(
         self,
         name: str,

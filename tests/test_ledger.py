@@ -315,6 +315,19 @@ def test_extension_count_groups_matching_rows_by_one_column(tmp_path):
         ledger.extension_count("x_pair", "one", {}, group_by="key; DROP")
 
 
+def test_interrupt_stops_a_running_read_and_leaves_the_ledger_usable(tmp_path):
+    import sqlite3
+    import threading
+
+    ledger = _open(tmp_path)
+    timer = threading.Timer(0.2, ledger.interrupt)
+    timer.start()
+    with pytest.raises(sqlite3.OperationalError, match="interrupted"):
+        ledger._conn.execute("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n").fetchone()
+    timer.join()
+    assert ledger.has_instance("one")
+
+
 def test_backup_reopens(tmp_path):
     ledger = _open(tmp_path)
     provenance = {"source": "fixture"}
