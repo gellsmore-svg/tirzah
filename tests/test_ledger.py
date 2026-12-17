@@ -593,3 +593,23 @@ def test_a_rare_predicate_is_read_from_its_index_in_the_same_order(tmp_path, mon
     monkeypatch.setattr(module, "_SORT_LIMIT", 0)
     keyed_pages = [ledger.query_assertions("one", predicate="common", limit=7, offset=at).rows for at in range(0, 36, 7)]
     assert sorted_pages == keyed_pages
+
+
+def test_a_ledger_opened_read_only_reads_and_refuses_writes(tmp_path):
+    import sqlite3
+
+    from tirzah.ledger import Ledger, LedgerError
+
+    path = tmp_path / "ledger.sqlite"
+    writer = Ledger(path)
+    writer.create_instance("one", config={}, authority="test")
+    writer.put_entity("one", "e1", "thing", {"name": "first"}, authority="test", provenance={"source": "test"})
+    writer.close()
+    reader = Ledger(path, read_only=True)
+    assert reader.get_entity("one", "e1")["payload"] == {"name": "first"}
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        reader.put_entity("one", "e2", "thing", {}, authority="test", provenance={"source": "test"})
+    reader.close()
+    assert not (tmp_path / "ledger.sqlite-wal").exists()
+    with pytest.raises(LedgerError, match="no ledger"):
+        Ledger(tmp_path / "missing.sqlite", read_only=True)

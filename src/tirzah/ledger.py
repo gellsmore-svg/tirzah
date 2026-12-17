@@ -118,20 +118,43 @@ class QueryPage:
         }
 
 
+def _snapshot_uri(path: Path) -> str:
+    """A SQLite URI that opens a file read-only and unchanging, also on a UNC path."""
+    from urllib.parse import quote
+
+    posix = path.resolve().as_posix()
+    return "file://" + ("" if posix.startswith("/") else "/") + quote(posix, safe="/:") + "?mode=ro&immutable=1"
+
+
 class Ledger:
     """One SQLite file. Instances inside it do not read each other."""
 
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, *, read_only: bool = False):
+        """Open or create a ledger.
+
+        ``read_only`` opens an existing ledger as an unchanging snapshot: no
+        journal file, no lock and no schema change, so it can be read from a
+        file system where SQLite cannot lock, such as a network share. Every
+        write is refused. It assumes that no other process writes the file
+        while it is open; if one does, reads may be inconsistent.
+        """
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.path)
+        self.read_only = read_only
+        if read_only:
+            if not self.path.is_file():
+                raise LedgerError(f"no ledger at {self.path}")
+            self._conn = sqlite3.connect(_snapshot_uri(self.path), uri=True)
+        else:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(self.path)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
-        self._conn.execute("PRAGMA journal_mode = WAL")
         self._depth = 0
         self._tx_revision: dict[str, int] = {}
         self._constraints: list[Constraint] = []
-        self._create_schema()
+        if not read_only:
+            self._conn.execute("PRAGMA journal_mode = WAL")
+            self._create_schema()
 
     def close(self) -> None:
         self._conn.close()
