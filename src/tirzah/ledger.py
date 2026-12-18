@@ -498,6 +498,15 @@ class Ledger:
                 ),
             )
 
+    def instance_revision(self, instance_id: str) -> int:
+        """The instance's write revision: it increases with every committed entity,
+        assertion, retraction or supersession, and never decreases. A reader can
+        keep something derived from the instance and know, by comparing this, that
+        nothing has been written since."""
+        self._require_instance(instance_id)
+        row = self._conn.execute("SELECT revision FROM instances WHERE instance_id = ?", (instance_id,)).fetchone()
+        return int(row["revision"])
+
     def get_assertion(self, instance_id: str, assertion_id: str) -> dict[str, Any] | None:
         self._require_instance(instance_id)
         assertion_id = _check_ident(assertion_id, "assertion_id")

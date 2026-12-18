@@ -678,3 +678,20 @@ def test_a_read_only_ledger_sees_writes_still_in_the_write_ahead_log(tmp_path):
     again = Ledger(path, read_only=True)
     assert again.get_entity("one", "second") is not None
     again.close()
+
+
+def test_the_instance_revision_moves_with_every_write_and_only_then(tmp_path):
+    ledger = _open(tmp_path)
+    ledger.create_instance("two", config={"consumer": "other"}, authority="tester")
+    start = ledger.instance_revision("one")
+    ledger.put_entity("one", "item-1", "item", {"name": "a"}, authority="tester", provenance={"source": "f"})
+    after_entity = ledger.instance_revision("one")
+    assert after_entity > start
+    ledger.get_entity("one", "item-1")
+    ledger.put_entity("two", "item-1", "item", {"name": "b"}, authority="tester", provenance={"source": "f"})
+    assert ledger.instance_revision("one") == after_entity, "reading, or writing another instance, changes nothing"
+    ledger.add_assertion("one", "a1", subject_id="item-1", predicate="p", literal="x", epistemic_class="proposed",
+                         authority="tester", provenance={"source": "f"})
+    assert ledger.instance_revision("one") > after_entity
+    with pytest.raises(LedgerError):
+        ledger.instance_revision("absent")

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `Ledger.instance_revision` returns an instance's write revision, which increases with every committed entity, assertion, retraction or supersession. A reader that keeps something derived from the instance compares it to know that nothing has been written since (Ed's navigation now keys its citation cache on it).
 - `Ledger.retract` withdraws a non-observed assertion without writing a replacement claim. The row stays with status `retracted`, and the authority and provenance of the withdrawal are kept. Observed evidence cannot be retracted. Export, import, and the record log carry the withdrawal. `subject_ids` lists the subjects of one predicate. `literals_by_subject` reads one predicate for many subjects in chunks.
 - `Ledger.has_instance` reports whether an instance exists. It does not create the instance. A read of a Mahalath lexicon can therefore tell a missing instance from an empty one.
 - `tirzah.ledger`: a SQLite store for instances, immutable entities, versioned assertions, sequences, consumer extension tables, and backup. It does not replace document memory, and it has no domain vocabulary. See `docs/ledger.md`. The governing record is the unapproved `requirement-separate-semantic-ledger`. The database engine is not that requirement.
