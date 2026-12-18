@@ -173,6 +173,7 @@ class Ledger:
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._depth = 0
         self._tx_revision: dict[str, int] = {}
+        self._filter_sizes: dict[tuple, int] = {}
         self._constraints: list[Constraint] = []
         if not read_only:
             self._conn.execute("PRAGMA journal_mode = WAL")
@@ -797,10 +798,20 @@ class Ledger:
         # through the subject index. Intersecting whole result sets read every subject of
         # a broad filter (a role shared by most rows) even when another filter names a few.
         if len(clauses) > 1:
+            revision = self.instance_revision(instance_id)
+
             def size(entry: tuple[str, list[Any]]) -> int:
                 clause, local = entry
                 # A full count runs on the predicate index alone; a capped one lets two broad filters tie.
-                return self._conn.execute(f"SELECT COUNT(*) FROM assertions WHERE {clause}", local).fetchone()[0]
+                # A count changes only with a write, so it is kept for the instance's revision: a broad
+                # filter (a role most rows share) is counted once, not on every query. A stale count (inside
+                # an open transaction, say) changes only which filter drives, never the answer.
+                key = (clause, tuple(local), revision)
+                if key not in self._filter_sizes:
+                    if len(self._filter_sizes) > 512:
+                        self._filter_sizes.clear()
+                    self._filter_sizes[key] = self._conn.execute(f"SELECT COUNT(*) FROM assertions WHERE {clause}", local).fetchone()[0]
+                return self._filter_sizes[key]
 
             clauses.sort(key=size)
         driver, driver_params = clauses[0]
