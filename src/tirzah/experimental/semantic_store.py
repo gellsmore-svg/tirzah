@@ -8,7 +8,13 @@ import tempfile
 from pathlib import Path
 from typing import Protocol
 
+# One segment, and the MongoDB document cap. A Mongo document is one snapshot,
+# so it stays inside this bound. The segmented experiment uses the same figure
+# for a manifest and a segment.
 MAX_STATE_BYTES = 1024 * 1024
+# Total JSON file. Per-source text, page size, transaction edits and closure
+# stay in the engine. Those protect one operation. This cap is the file.
+MAX_STORE_BYTES = 32 * 1024 * 1024
 FORMAT = "tirzah-semantic-experiment-v1"
 
 
@@ -32,16 +38,18 @@ def empty_state() -> dict:
     }
 
 
-def encode(state: dict) -> bytes:
+def encode(state: dict, *, limit: int | None = None) -> bytes:
     serialized = json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     payload = (serialized + "\n").encode("utf-8")
-    if len(payload) > MAX_STATE_BYTES:
+    cap = MAX_STORE_BYTES if limit is None else limit
+    if len(payload) > cap:
         raise Bounds("Experiment store exceeds its snapshot limit.")
     return payload
 
 
-def decode(payload: bytes) -> dict:
-    if len(payload) > MAX_STATE_BYTES:
+def decode(payload: bytes, *, limit: int | None = None) -> dict:
+    cap = MAX_STORE_BYTES if limit is None else limit
+    if len(payload) > cap:
         raise Bounds("Experiment store exceeds its snapshot limit.")
     state = json.loads(payload)
     if not isinstance(state, dict) or state.get("format") != FORMAT:
@@ -66,7 +74,7 @@ class JsonStore:
     def load(self) -> dict:
         try:
             with self.path.open("rb") as handle:
-                return decode(handle.read(MAX_STATE_BYTES + 1))
+                return decode(handle.read(MAX_STORE_BYTES + 1))
         except FileNotFoundError:
             return empty_state()
 
@@ -120,13 +128,13 @@ class MongoStore:
         current = self.collection.find_one({"_id": self.namespace})
         if current is None:
             raise ValueError("The semantic experiment snapshot is unavailable.")
-        state = decode(current["payload"].encode("utf-8"))
+        state = decode(current["payload"].encode("utf-8"), limit=MAX_STATE_BYTES)
         if state["revision"] != current["revision"]:
             raise ValueError("The semantic experiment snapshot revision is inconsistent.")
         return state
 
     def commit(self, expected: int, state: dict) -> None:
-        payload = encode(state).decode("utf-8")
+        payload = encode(state, limit=MAX_STATE_BYTES).decode("utf-8")
         result = self.collection.update_one(
             {"_id": self.namespace, "revision": expected},
             {"$set": {"revision": state["revision"], "payload": payload}},

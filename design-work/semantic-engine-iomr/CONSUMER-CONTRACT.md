@@ -84,12 +84,16 @@ projection and does not attest completeness of the original mapping.
   covers structural or adopted-rule failures. `Bounds` covers quota and
   traversal limits. Malformed syntax can raise `ValueError`; storage and
   driver failures retain their native exceptions.
-- Bounds for this pin are 1 MiB encoded snapshot, 64 KiB UTF-8 per source,
-  32 transaction operations, 32 members per mapping or contract, 32 total
-  grounds per assertion and 128 records per closure. Keys and type tokens
-  have up to 80 ASCII alphanumeric, underscore or hyphen characters and
-  start with an alphanumeric. Capacity failures retain the earlier
-  committed selection. There is no automatic history deletion.
+- Per-operation bounds stay 64 KiB UTF-8 per source, 32 transaction
+  operations, 32 members per mapping or contract, 32 total grounds per
+  assertion and 128 records per closure. Keys and type tokens have up to
+  80 ASCII alphanumeric, underscore or hyphen characters and start with an
+  alphanumeric. Capacity failures retain the earlier committed selection.
+  There is no automatic history deletion.
+- The JSON file may hold a snapshot up to 32 MiB. One mebibyte remains the
+  cap for a single segment and for a MongoDB document, which stores one
+  snapshot. A source over 64 KiB is still rejected on its own, whatever the
+  file cap. The larger file cap does not raise the per-operation bounds.
 
 ## Abigail first fixture
 

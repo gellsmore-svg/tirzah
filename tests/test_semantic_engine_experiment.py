@@ -544,11 +544,12 @@ def test_readers_keep_coherent_views_across_a_selection_switch(backend, monkeypa
     assert reopened.active(READER, OTHER) == other_view
 
 
-def _spaced_encode(state):
+def _spaced_encode(state, *, limit=None):
     """Reproduce the first experiment's encoding for compatibility and benchmark comparisons."""
     serialized = json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False)
     payload = (serialized + "\n").encode("utf-8")
-    if len(payload) > MAX_STATE_BYTES:
+    cap = MAX_STATE_BYTES if limit is None else limit
+    if len(payload) > cap:
         raise Bounds("Experiment store exceeds its snapshot limit.")
     return payload
 
@@ -626,6 +627,16 @@ def test_snapshot_costs_and_capacity(backend):
 
     revision = writer.revision(WRITER, WORK)
     expected = writer.active(READER, WORK)
+    if backend_name == "json":
+        with writer.edit(WRITER, revision) as tx:
+            tx.source("overflow-a", WORK, "x" * MAX_TEXT_BYTES)
+            tx.source("overflow-b", WORK, "y" * MAX_TEXT_BYTES)
+            tx.select(WORK, refs["main"])
+        grown = engine(factory)
+        assert grown.revision(WRITER, WORK) == revision + 1
+        assert len(semantic_store.encode(grown.store.load())) > MAX_STATE_BYTES
+        assert grown.read(READER, Ref("source", "overflow-a", 1))["text"].startswith("x")
+        return
     with pytest.raises(Bounds, match="snapshot limit"):
         with writer.edit(WRITER, revision) as tx:
             tx.source("overflow-a", WORK, "x" * MAX_TEXT_BYTES)
