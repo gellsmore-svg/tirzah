@@ -4,6 +4,13 @@ The log is the authoritative portable file. ``index.sqlite`` is a derived
 index and can be rebuilt from the log. This is not a whole-state snapshot
 and it does not use the experimental one-mebibyte snapshot limit.
 
+A write is published when its commit line has been appended. If the index
+commit fails after that line, the index is rebuilt from the log and the
+write stands. A failure before the line appends nothing and leaves the
+index unchanged. Writers take an exclusive file lock; readers take a shared
+lock. Threads in one process share a lock as well, because a file lock does
+not exclude threads of the same process.
+
 Consumer constraints are process-local. Reopening the log does not restore
 them. A rejected write is not appended.
 """
@@ -11,15 +18,30 @@ them. A rejected write is not appended.
 from __future__ import annotations
 
 import base64
+import fcntl
 import hashlib
 import json
 import os
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from tirzah.ledger import RECORD_FORMAT, Ledger, LedgerError, canonical_json
+
+_THREAD_GUARD = threading.Lock()
+_THREAD_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _thread_lock(directory: Path) -> threading.Lock:
+    key = str(directory.resolve())
+    with _THREAD_GUARD:
+        lock = _THREAD_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _THREAD_LOCKS[key] = lock
+        return lock
 
 OPLOG_FORMAT = "tirzah-ledger-oplog-1"
 
@@ -31,14 +53,39 @@ class RecordLog:
         self.directory = directory
         self.log_path = directory / "records.jsonl"
         self.manifest_path = directory / "manifest.json"
+        self.index_path = directory / "index.sqlite"
         self._ledger = ledger
         self._batch: list[dict[str, Any]] | None = None
         self._depth = 0
+        self._lock_depth = 0
+        self._owner: int | None = None
+        self._lock_file = None
+        self._thread_lock = _thread_lock(directory)
 
     @classmethod
     def open(cls, directory: str | Path) -> "RecordLog":
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
+        thread = _thread_lock(directory)
+        thread.acquire()
+        lock_path = directory / "lock"
+        lock_path.touch(exist_ok=True)
+        handle = lock_path.open("a+")
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            opened = cls._open_locked(directory)
+        except Exception:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            handle.close()
+            thread.release()
+            raise
+        opened._lock_file = handle
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        thread.release()
+        return opened
+
+    @classmethod
+    def _open_locked(cls, directory: Path) -> "RecordLog":
         log_path = directory / "records.jsonl"
         manifest_path = directory / "manifest.json"
         index_path = directory / "index.sqlite"
@@ -46,15 +93,15 @@ class RecordLog:
             if any(path.exists() for path in (manifest_path, index_path)):
                 raise LedgerError("record log is missing its authoritative file")
             _write_text(log_path, _line({"format": OPLOG_FORMAT, "kind": "header", "constraints": "re-register"}))
-            ledger = Ledger(index_path)
+            ledger = Ledger(index_path, check_same_thread=False)
             opened = cls(directory, ledger)
             opened._write_manifest()
             return opened
         _drop_partial_tail(log_path)
         if _manifest_matches(manifest_path, log_path) and index_path.exists():
-            return cls(directory, Ledger(index_path))
+            return cls(directory, Ledger(index_path, check_same_thread=False))
         _discard_index(index_path)
-        ledger = Ledger(index_path)
+        ledger = Ledger(index_path, check_same_thread=False)
         try:
             _replay(ledger, log_path)
         except Exception:
@@ -67,6 +114,10 @@ class RecordLog:
 
     def close(self) -> None:
         self._ledger.close()
+        handle = self._lock_file
+        self._lock_file = None
+        if handle is not None:
+            handle.close()
 
     def register_constraint(self, constraint) -> None:
         self._ledger.register_constraint(constraint)
@@ -188,46 +239,105 @@ class RecordLog:
             lambda: self._ledger.set_sequence(instance_id, sequence_id, entity_ids, **fields),
         )
 
+    def has_instance(self, instance_id: str) -> bool:
+        with self._locked(False):
+            return self._ledger.has_instance(instance_id)
+
     def get_entity(self, instance_id: str, entity_id: str):
-        return self._ledger.get_entity(instance_id, entity_id)
+        with self._locked(False):
+            return self._ledger.get_entity(instance_id, entity_id)
 
     def get_blob(self, digest: str):
-        return self._ledger.get_blob(digest)
+        with self._locked(False):
+            return self._ledger.get_blob(digest)
 
     def get_sequence(self, instance_id: str, sequence_id: str):
-        return self._ledger.get_sequence(instance_id, sequence_id)
+        with self._locked(False):
+            return self._ledger.get_sequence(instance_id, sequence_id)
+
+    def query_entities(self, instance_id: str, **fields: Any):
+        with self._locked(False):
+            return self._ledger.query_entities(instance_id, **fields)
 
     def query_assertions(self, instance_id: str, **fields: Any):
-        return self._ledger.query_assertions(instance_id, **fields)
+        with self._locked(False):
+            return self._ledger.query_assertions(instance_id, **fields)
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        if self._depth:
+        if self._owner == threading.get_ident() and self._depth:
             yield
             return
-        self._depth = 1
-        self._batch = []
-        try:
-            with self._ledger.transaction():
-                yield
+        with self._locked(True):
+            self._depth = 1
+            self._batch = []
+            before = self.log_path.stat().st_size
+            try:
+                with self._ledger.transaction():
+                    yield
+                    if self._batch:
+                        self._append_commit(self._batch)
                 if self._batch:
-                    self._append_commit(self._batch)
-            if self._batch:
+                    self._write_manifest()
+            except Exception:
+                if self.log_path.stat().st_size == before:
+                    raise
+                self._rebuild_index()
                 self._write_manifest()
-        finally:
-            self._batch = None
-            self._depth = 0
+            finally:
+                self._batch = None
+                self._depth = 0
 
     def _mutate(self, operation: dict[str, Any], apply) -> None:
-        if self._depth:
+        if self._owner == threading.get_ident() and self._depth:
             apply()
             assert self._batch is not None
             self._batch.append(operation)
             return
-        with self._ledger.transaction():
-            apply()
-            self._append_commit([operation])
-        self._write_manifest()
+        with self._locked(True):
+            before = self.log_path.stat().st_size
+            try:
+                with self._ledger.transaction():
+                    apply()
+                    self._append_commit([operation])
+                self._write_manifest()
+            except Exception:
+                if self.log_path.stat().st_size == before:
+                    raise
+                self._rebuild_index()
+                self._write_manifest()
+
+    @contextmanager
+    def _locked(self, exclusive: bool) -> Iterator[None]:
+        if self._owner == threading.get_ident():
+            yield
+            return
+        if self._lock_file is None:
+            raise LedgerError("record log is not open")
+        self._thread_lock.acquire()
+        self._owner = threading.get_ident()
+        self._lock_depth = 1
+        fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        try:
+            yield
+        finally:
+            fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_UN)
+            self._lock_depth = 0
+            self._owner = None
+            self._thread_lock.release()
+
+    def _rebuild_index(self) -> None:
+        self._ledger.close()
+        _drop_partial_tail(self.log_path)
+        _discard_index(self.index_path)
+        ledger = Ledger(self.index_path, check_same_thread=False)
+        try:
+            _replay(ledger, self.log_path)
+        except Exception:
+            ledger.close()
+            _discard_index(self.index_path)
+            raise
+        self._ledger = ledger
 
     def _append_commit(self, operations: list[dict[str, Any]]) -> None:
         _append(self.log_path, _line({"kind": "commit", "operations": operations}))

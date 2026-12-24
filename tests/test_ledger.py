@@ -496,6 +496,109 @@ def test_an_interrupted_record_file_is_not_imported(tmp_path):
     ledger.close()
 
 
+def test_deleting_the_index_rebuilds_it_from_the_log(tmp_path):
+    log = RecordLog.open(tmp_path / "portable")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    log.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance={"source": "fixture"})
+    log.close()
+    index = tmp_path / "portable" / "index.sqlite"
+    index.unlink()
+    for suffix in ("-wal", "-shm"):
+        Path(str(index) + suffix).unlink(missing_ok=True)
+    (tmp_path / "portable" / "manifest.json").unlink()
+    reopened = RecordLog.open(tmp_path / "portable")
+    assert reopened.get_entity("one", "item-1")["payload"]["name"] == "alpha"
+    reopened.close()
+
+
+def test_a_commit_failure_after_publication_rebuilds_the_index(tmp_path):
+    log = RecordLog.open(tmp_path / "portable")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    real_append = log._append_commit
+
+    def append(operations):
+        real_append(operations)
+        raise sqlite3.OperationalError("injected after the commit line")
+
+    log._append_commit = append
+    log.put_entity("one", "item-1", "item", {"name": "alpha"}, authority="tester", provenance={"source": "fixture"})
+    assert log.get_entity("one", "item-1")["payload"]["name"] == "alpha"
+    log.close()
+    reopened = RecordLog.open(tmp_path / "portable")
+    assert reopened.get_entity("one", "item-1")["payload"]["name"] == "alpha"
+    reopened.close()
+
+
+def _write_items(directory: str, prefix: str) -> None:
+    log = RecordLog.open(directory)
+    for number in range(10):
+        log.put_entity(
+            "one",
+            f"{prefix}-{number}",
+            "item",
+            {"name": prefix, "number": number},
+            authority="tester",
+            provenance={"source": "fixture"},
+        )
+    log.close()
+
+
+def test_two_processes_keep_both_writers(tmp_path):
+    import multiprocessing
+
+    directory = tmp_path / "portable"
+    log = RecordLog.open(directory)
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    log.close()
+    context = multiprocessing.get_context("fork")
+    processes = [
+        context.Process(target=_write_items, args=(str(directory), name))
+        for name in ("left", "right")
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join()
+    assert [process.exitcode for process in processes] == [0, 0]
+    reopened = RecordLog.open(directory)
+    page = reopened.query_entities("one", entity_type="item", limit=None)
+    assert page.total == 20
+    reopened.close()
+
+
+def test_two_threads_keep_both_writers(tmp_path):
+    import threading
+
+    log = RecordLog.open(tmp_path / "portable")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    errors = []
+
+    def write(prefix: str) -> None:
+        try:
+            for number in range(30):
+                log.put_entity(
+                    "one",
+                    f"{prefix}-{number}",
+                    "item",
+                    {"name": prefix, "number": number},
+                    authority="tester",
+                    provenance={"source": "fixture"},
+                )
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=write, args=(name,)) for name in ("left", "right")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []
+    page = log.query_entities("one", entity_type="item", limit=None)
+    assert page.total == 60
+    assert page.complete is True
+    log.close()
+
+
 def test_a_failed_record_transaction_appends_nothing(tmp_path):
     log = RecordLog.open(tmp_path / "portable")
     log.create_instance("one", config={"consumer": "test"}, authority="tester")

@@ -135,7 +135,7 @@ def _pending_log(path: Path) -> bool:
 class Ledger:
     """One SQLite file. Instances inside it do not read each other."""
 
-    def __init__(self, path: str | Path, *, read_only: bool = False):
+    def __init__(self, path: str | Path, *, read_only: bool = False, check_same_thread: bool = True):
         """Open or create a ledger.
 
         ``read_only`` opens an existing ledger as an unchanging snapshot: no
@@ -168,7 +168,7 @@ class Ledger:
                 self._conn = sqlite3.connect(_snapshot_uri(self.path), uri=True)
         else:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(self.path)
+            self._conn = sqlite3.connect(self.path, check_same_thread=check_same_thread)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._depth = 0
