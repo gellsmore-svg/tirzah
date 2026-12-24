@@ -51,7 +51,12 @@ leaves the index unchanged and appends nothing. The commit line is the
 publication point: if the index commit fails after that line, the index is
 rebuilt from the log and the write stands. Writers take an exclusive lock
 and readers take a shared lock, so a rebuild does not replace an index
-another process is reading. This log does not replace document memory, and
+another process is reading. An open handle checks the index against
+the log whenever it takes the lock, and reopens or rebuilds it if another
+process rebuilt it or stopped after its commit line. An append that stops
+part way is cut off and raised. `reading` holds one published state across
+several queries, `verify` replays the log and compares it with the index, and
+`rebuild` discards the index. This log does not replace document memory, and
 it does not raise the experimental semantic snapshot limit. The unapproved
 record is `requirement-ledger-record-interchange`.
 
