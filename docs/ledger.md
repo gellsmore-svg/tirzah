@@ -1,0 +1,59 @@
+# Ledger
+
+`tirzah.ledger` is a SQLite store for one or more isolated instances. It is
+not the document-memory service, and it does not know what a consumer's
+entities mean. The governing requirement is the unapproved record
+`requirement-separate-semantic-ledger`. The engine, the digest, and the
+table names are this realisation. They are not that requirement.
+
+An instance has a config. Creating it again with the same config is a no-op.
+A different config is a conflict. `has_instance` reports whether that instance
+exists and does not create it. Entities are immutable. The same id and
+payload can be written again. A different payload is a conflict. An assertion
+has exactly one of an object id or a literal, an epistemic class, and a
+status of `active`, `superseded`, or `retracted`. The classes are `observed`,
+`derived`, `inferred`, `proposed`, `accepted`, and `alternative`. Observed
+assertions cannot be superseded or retracted. A repeated assertion with the
+same id and body is a no-op. A replacement uses a new id. The old row stays,
+with status `superseded`. `retract` withdraws a non-observed assertion and
+records the authority and provenance of that withdrawal. It does not write a
+replacement claim. The old row stays, with status `retracted`.
+
+Queries return a page with `total`, `offset`, `limit`, and `complete`.
+`complete` means this page reaches the end of the filter. It is not a
+confidence score. `subjects_matching` returns each subject that carries every
+supplied assertion, once, ordered by subject id after the filter is read.
+An ordered read of one subject's assertions uses an index that includes the
+assertion id, so that read does not scan the instance. `literals_by_subject`
+reads one predicate for many subjects from the subject index, in chunks, and
+orders each chunk by assertion id afterwards. Ordering that read by assertion
+id in SQL would follow the primary key and scan the instance. `traverse` follows
+one predicate out from a subject or back from an object.
+
+Sequences are ordered entity ids. Rewriting a sequence with different members
+is a conflict. Extension tables are named `x_...`, with `TEXT` or `INTEGER`
+columns, and they are keyed by instance so two consumers do not see each
+other's rows. They are for derived indexes. They are not evidence.
+
+`backup` uses SQLite's backup API and refuses a destination that already
+exists. `export_records` writes one JSON object per line and `import_records`
+opens a new ledger from that file. The file is not one snapshot document and
+has no collection-size limit. Extension rows are left out because they are
+derived indexes. A consumer constraint is not in the file; register it again
+after import. An interrupted file, one with no end marker, is refused and the
+destination is removed.
+
+`tirzah.record_log` is an append-only log of the same facts. The log is
+authoritative. `index.sqlite` beside it is a derived index and is rebuilt
+when the manifest does not match the log. Closing and opening the directory
+needs no database server. A failed transaction appends nothing. This log does
+not replace document memory, and it does not raise the experimental semantic
+snapshot limit. The unapproved record is `requirement-ledger-record-interchange`.
+
+`integrity` returns structural counts. A consumer may register a
+constraint. The constraint sees the operation and the record. It does not
+give the ledger a domain vocabulary.
+
+The database uses WAL and enforces foreign keys. Blobs are stored by SHA-256.
+The media type is the string the caller passed, stripped, at most 200
+characters.

@@ -2382,6 +2382,202 @@
         "path": "design-work/semantic-engine-iomr/M27-KEY-OCCUPANCY.md",
         "ref": "786c6f8321a0ea6979f469db342e0ab93b48df2c"
       }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "owner-programme-2026-12-14",
+        "path": "design-work/semantic-engine-iomr/owner-programme-2026-12-14.md",
+        "ref": "owner-programme-2026-12-14"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-separate-semantic-ledger",
+        "type": "Requirement",
+        "name": "Separate semantic ledger",
+        "description": "Tirzah SHALL provide a separately identifiable store that a consumer can open as an isolated instance. Entities and ordered sequences in that store SHALL be immutable. Assertions SHALL be versioned so that an earlier assertion remains readable when a later one supersedes it. A query page SHALL state whether it contains every match for that query. A consumer SHALL be able to register constraints on what the store accepts. The store SHALL NOT contain a consumer's domain vocabulary. This store SHALL NOT retire the portable JSON mode, the document store, or the requirement that a consumer contract can keep revised entity attributes.",
+        "status": "partial",
+        "metadata": {
+          "basis": "inferred",
+          "acceptance": "Two instances opened on one file do not read each other's entities. An entity written once cannot be replaced. Superseding an assertion leaves the earlier assertion readable. A page reports whether the returned rows are the full match set. A constraint registered by the consumer can refuse a write. A stored record does not need a consumer's domain term to be valid. The portable JSON requirement and the typed entity-attribute requirement remain in force.",
+          "inference": "Inferred from the owner programme of 2026-12-14, which asks for a separately identifiable semantic database where necessary and says not to retire the existing implementation or unapproved candidate models. The same programme says a generic capability stays in the product that owns it. The later instruction that day says an implementation convenience is not an authoritative requirement, and that an agent inference stays distinct from an owner statement. This record was written after a store module already existed. It governs from here. It does not adopt that module's engine, digest, journal mode or table names. requirement-portable-json-persistence, requirement-typed-entity-attributes and requirement-scoped-paged-discovery stay as they are.",
+          "evidence": [
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#separately identifiable semantic",
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#Do not prematurely retire"
+          ],
+          "gaps": "The module written before this record is a partial realisation. It does not fulfil requirement-typed-entity-attributes or requirement-scoped-paged-discovery. Which store owns entity-attribute revision is an open question. Storage engine, digest algorithm and file layout are not part of this requirement."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-separate-semantic-ledger-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-separate-semantic-ledger",
+        "to": "model-exact-evidence",
+        "rationale": "This requirement constrains that interaction."
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "Question": "Which store is responsible for revising entity attributes under requirement-typed-entity-attributes, given that the separate store keeps entities immutable and versions assertions instead?",
+        "Context": "The owner programme asks for typed entities and, where necessary, a separately identifiable store, and it says not to retire the existing implementation or the unapproved candidate models. The inferred separate-store requirement keeps entities immutable. That does not fulfil requirement-typed-entity-attributes. This question keeps both requirements in force and the conflict visible.",
+        "Raised by": "Corpus programme",
+        "Date raised": "2026-12-14",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "Product maintainer",
+        "Blocks": "requirement-separate-semantic-ledger, requirement-typed-entity-attributes",
+        "Resolution": "unresolved",
+        "Evidence": "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#separately identifiable semantic"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-ledger-record-interchange",
+        "type": "Requirement",
+        "name": "Interchange ledger records without a whole-state snapshot",
+        "description": "Tirzah SHALL write a ledger's instances, entities, assertions, sequences, blobs, revisions and provenance as one record per line, and SHALL open that file as a new ledger. The file SHALL NOT be one whole-state document and SHALL NOT impose a one-mebibyte collection limit. Derived extension indexes SHALL be omitted. Consumer constraints SHALL be registered again by the consumer. Tirzah SHALL keep an append-only record log that can be closed and reopened with no database server, and SHALL rebuild a derived SQLite index from that log. This interchange SHALL NOT retire the portable JSON persistence requirement for the semantic engine and SHALL NOT raise that engine's experimental snapshot limit.",
+        "status": "partial",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "The owner programme asks for reproducible derived indexes and historical inspection of assertions, and for a generic store that is not coupled to a biblical vocabulary. A line-oriented ledger file and an append-only log with a rebuildable index are the agent's realisation of that direction for the ledger. They are not a claim that the experimental semantic snapshot has been replaced. This proposal is not approval.",
+          "evidence": [
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#L61-L64"
+          ],
+          "gaps": "The experimental semantic engine still snapshots whole state within 1 MiB. Consumer constraints are not stored in the file. The corpus evidence database has not been exported. Document memory is unchanged.",
+          "acceptance": "A fixture exports to more than one line. Import restores entity identity, payload, provenance, revision, a superseded assertion, an observed assertion that still cannot be superseded, sequence order and blob bytes. An extension row is absent from the file. A file with no end marker is refused and leaves no destination. An append-only log reopened after its index file is removed returns the same entities, assertions and sequence. A failed transaction appends nothing. A record file larger than 1 MiB imports, and the experimental snapshot limit remains 1048576 bytes."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-ledger-record-interchange-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-ledger-record-interchange",
+        "to": "model-exact-evidence",
+        "rationale": "Exact evidence is the interaction whose stored identities, history and provenance this interchange has to preserve."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-assertion-lifecycle",
+      "patch": {
+        "status": "partial",
+        "metadata": {
+          "gaps": "Ledger.retract withdraws a non-observed assertion, keeps the row with status retracted, and stores the withdrawal authority and provenance. It writes no replacement claim. Observed evidence cannot be retracted. Export, import, and the record log carry the withdrawal. tests/test_ledger.py passed 17 tests. Supersession remains the path that records a replacement. Physical erasure and the wider relationship vocabulary are not this operation."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-composable-read-primitives",
+      "patch": {
+        "metadata": {
+          "gaps": "literals_by_subject reads one predicate for many subjects. Ordering that SQL read by assertion id followed the primary key and scanned every assertion in the instance. On the populated Ed research ledger, the plan for 400 subjects used sqlite_autoindex_assertions_1. Without that SQL order the same shape uses idx_assert_subject_id. A 2626-subject role probe forced through that index returned in 0.020s. The IN plan without the index took 5.470s. tests/test_ledger.py passed 18 tests, including assertion-id order across a chunk of 400 subjects. Numeric bounds remain open. This measurement does not cover every composable read."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-composable-read-primitives",
+      "patch": {
+        "metadata": {
+          "gaps": "literals_by_subject reads one predicate for many subjects. Ordering that SQL read by assertion id followed the primary key and scanned every assertion in the instance. On the populated Ed research ledger, the plan for 400 subjects used sqlite_autoindex_assertions_1. Without that SQL order the same shape uses idx_assert_subject_id. A 2626-subject role probe forced through that index returned in 0.020s. The IN plan without the index took 5.470s. tests/test_ledger.py passed 18 tests, including assertion-id order across a chunk of 400 subjects. Numeric bounds remain open. This measurement does not cover every composable read. Independent review on 2026-12-16 found the same planning defect in query_assertions: ordering by assertion id made SQLite walk the primary key. On Ed's research copy a 93-row predicate took 40.94 seconds. The read now uses the filter's index when the match count is at most 50,000 or the whole result is wanted, and took 0.0006 seconds. A short page over a larger predicate keeps key order, because sorting it first took 2.01 seconds against 0.003. Both plans return the same rows in the same order."
+        }
+      }
+    },
+    {
+      "op": "capture_source",
+      "source": {
+        "alias": "tirzah-owner-integrated",
+        "path": "docs/owner-integrated-environment.md",
+        "ref": "2026-12-17"
+      },
+      "content": "# Owner direction: integrated biblical research environment\n\nThis note records owner direction from the mandate \"Integrated Biblical Research\nEnvironment: IOMR Evolution and Product Development\", 2026-12-17. Section numbers follow\nthe mandate. It does not approve an IOMR proposal. Formulations the owner called\nproposed are marked so.\n\n## 1 direction\n\nEd, Tirzah, Mahalath and Milcah already run together in a self-contained Windows command-line distribution.\nThe environment serves human users, AI reasoning agents, automated research processes and other authorised software.\nThe owner wants a unified installable environment of the cooperating capabilities.\nThe owner wants a human-facing graphical interface.\nThe owner wants machine-accessible CLI and structured interfaces through which AI uses the same capabilities.\nThe owner wants common stable identities and typed relationships for cross-product navigation.\nThe owner wants English biblical text as a principal entry point into original-language exploration.\nThe owner wants word-level and phrase-level cross-referencing throughout Scripture.\nThe owner wants many-to-many alignment between English translation expressions and original-language constituents.\nThe owner wants Mahalath as an independently explorable living semantic dictionary, reachable in context from biblical words and expressions.\nThe owner wants progressive exploration of related knowledge without designing every cross-product interaction in advance.\nThis supplements the programme and does not invalidate existing responsibilities or principles.\n\n## 3 intents\n\nProposed integrated intent: enable human and machine consumers to discover, interrogate, understand and navigate interconnected linguistic, semantic and research knowledge through a coherent set of cooperating product capabilities.\nProposed biblical intent: enable a reader to begin anywhere in Scripture, select a word or expression, and progressively explore the original-language, grammatical, semantic and canonical relationships through which its meaning can be understood.\nWhere the integrated intent is governed is to be determined. Ed is not automatically the owner of generic cross-product integration.\n\n## 5 ownership\n\nProduct boundaries stay: Ed biblical research, atlas, methodology, translation and exploration; Tirzah persistence, identity, relationships, history and interrogation; Mahalath meanings, definitions, semantic relationships, applicability and evolution; Milcah scrutiny, substantiation, coherence and dissonance; Deborah processes; Hoglah model execution; Keturah capability definition, discovery and access; Galeed traceability; SCL governance; Abigail general cognitive orchestration.\nAbigail is not a mandatory dependency of Ed. Whether an independent composition layer is appropriate is to be investigated. No new product is created merely to provide a common executable.\n\n## 6 one capability architecture\n\nHuman and machine interfaces consume the same underlying product capabilities.\nThe graphical interface does not implement a parallel research engine. The CLI is not the sole authoritative implementation. MCP does not introduce another independently maintained model.\nA human selecting an expression and an AI requesting it retrieve equivalent evidence.\n\n## 7 capability surface\n\nConsumers can discover capabilities, operations, input and output schemas, entity identities, relationship types, evidence, constraints, persistence configurations and versions.\nKeturah's discovery and access are reused, not duplicated. Composition does not require direct dependencies between all products. Products are tested and distributed independently.\n\n## 8 identities\n\nIdentities are distinguished for products, capabilities, editions, source revisions, books, chapters, verses, occurrences, orthographic words, components, lexical entities, roots, expressions, semantic identities and revisions, translation editions and revisions, translated spans, research questions, exercises, findings, evidence, reasoning outcomes and processes.\nExisting identity contracts are reused before new ones. Logical identity, historical revision, storage location, configured resolution and presentation stay separate. A semantic reference stays valid when data moves between supported persistence configurations.\n\n## 9 relationships\n\nRelationships are explicit and typed, with identity, type, direction, participants, context, provenance, source and semantic revisions, evidential basis and lifecycle. Existing Tirzah and Mahalath contracts are reused.\nA relationship's existence is not its truth. Perceived relationships may stay provisional or contested. Competing relationships are kept. History is not collapsed into current understanding.\n\n## 10 navigation\n\nAny knowledge entity can be an entry point, forwards and in reverse where appropriate.\nNo unrestricted all-to-all relationships and no materialised transitive closure. Traversal is typed, bounded and filtered. Direct relationships are distinguished from ones derived through a path, and each result says why it is related. No unexplained similarity score.\n\n## 11 atlas\n\nThe atlas continues for Hebrew, Aramaic, New Testament Greek and Septuagint Greek: lexical, lemma, root, inflection, derivation, components, morphology, dependencies, subjects, objects, predicates, modifiers, clauses, reference, discourse, speaker, parallelism, rhetoric and accents.\nLawful existing datasets, including MACULA's clause trees, are investigated first. Source wording, supplied annotation, derived annotation, reasoned interpretation and competing interpretation stay distinct. Coverage is measured and gaps reported. Nothing is invented for completeness.\n\n## 12 operational corpus\n\nA reproducible operational corpus holds the validated layers. Databases are backed up before migration, and destructive steps use safe copies.\nReproducibility, recovery from interruption, source integrity, historical references, provenance, index correctness and query performance are validated. Source evidence is not overwritten. Differences between copies are documented. The corpus can be rebuilt from versioned source and research records.\n\n## 13 Greek integrity\n\nThe chi and xi compatibility layer is validated independently: historical and new revisions, mixed databases, surface and normalised searches, expression indexes, Greek annotation, Septuagint correspondence, export and import, index rebuilds.\nA defect is reproduced before it is corrected. Correction fits the exact source or occurrence. Correct Greek is not damaged, and immutable records are not rewritten without need.\n\n## 14 English text\n\nReadable English Scripture is the principal human entry point. A word, several words, a phrase, a verse or a passage resolves to the original-language evidence where available.\nBegin with a lawfully distributable edition; the KJV is a candidate subject to rights. Further editions need no redesign. Each edition has identity, provenance, revision, references, stable spans and licence.\nEnglish wording is never the authority for original-language meaning.\n\n## 15 alignment\n\nAlignment is many-to-many: one to one, one to many, many to one, many to many, discontinuous, reordered, expanded, implied, grammatical components, additions, omissions, ambiguous, competing and unresolved.\nMeaning contributed by a construction is kept apart from meaning of a lexical entity.\nAn alignment names the edition, revision, span, source revision, occurrences and components, with its provenance and nature: supplied, deterministic, reasoned, reviewed, contested or unresolved. Lawful existing alignment datasets are investigated first.\n\n## 16 alignment is not equivalence\n\nA translation correspondence does not make two words mean the same, in English or in the Septuagint.\nTextual and translation correspondence, rendering, overlap, partial equivalence, broader, narrower, equivalence and unresolved are distinguished. No definition is derived from renderings alone, and repetition does not establish identity.\n\n## 17 word exploration\n\nOne reusable capability accepts an English word in a verse, an original word, an occurrence, a lexical id, a root or a Mahalath identity, and returns the connected knowledge where available.\nAbsent knowledge is stated explicitly, and nothing plausible is substituted.\n\n## 18 word relationship types\n\nExact form, normalised form, lexical identity, inflection, root, derivation, semantic identity, semantic relationship, translation correspondence and cross-language correspondence are distinct and selectable.\n\n## 19 phrase exploration\n\nThe same model serves phrases. The first experience supports up to five consecutive English words; the architecture imposes no such limit. Alignment, reordering, implied contributions and discontinuity are respected. Five English words are not assumed to be five original words.\n\n## 20 phrase relationship types\n\nExact English, exact original, normalised original, lemmatic, root-related, morphological, syntactic, discontinuous, substitutional, semantic and cross-language expressions are distinct. Each match gives its relationship, constituents, evidence, differences, basis and limits. Shared words do not imply equivalence, and a similarity score is not enough.\n\n## 21 discovery\n\nThe expression index is extended towards discovery of recurring and rare expressions, constructions, substitutions, collocations, parallels and compounds. Deterministic retrieval proposes candidates; Mahalath and Milcah serve actual semantic examination. Mechanical candidates, established, perceived, examined and contested relationships are distinguished. No all-to-all comparison.\n\n## 22 living dictionary\n\nMahalath is explorable on its own: browse, search, original-language and transliteration lookup, relationship navigation, contextual and competing meanings, revision history and evidence.\nMultiple meanings, multiple articulations, competing interpretations, evolution and contextual application stay distinct. Trifle and biblical homonymy are kept. Emerging understanding needs no external approval.\n\n## 23 contextual dictionary access\n\nAn occurrence leads to its applicable meaning where established, to competing possibilities where not, with evidence and exact revisions. The latest or most frequent meaning is not chosen automatically. Definitions lead back to occurrences. Absence of research is stated, and no external definition is substituted; external lexicons may appear as identified witnesses.\n\n## 24 English dictionary\n\nAn independent English semantic dictionary within Mahalath is a proposed extension, not an immediate requirement to populate English. English remains a rendering language for biblical meaning. ADR-009 is reviewed in this light.\nEnglish as rendering, English as a research domain, original-language understanding and the correspondence between them are distinct. An English dictionary is never an authority over biblical meanings, and stays separate from Ed's rendering decisions.\n\n## 25 Septuagint and quotations\n\nSeptuagint lexical identity, morphology, correspondence, versification, expressions, New Testament quotations and allusions, and Aramaic correspondence are advanced.\nExplicit quotation, probable quotation, allusion, linguistic, thematic and semantic relationships are distinguished. Begin with bounded quotations, including Rom 9:17 and Exod 9:16.\n\n## 26 AI integration\n\nThrough Keturah and MCP an agent can discover Ed's capabilities, choose an exploration, interrogate a word or phrase, retrieve Mahalath understanding, request evidence, investigate related expressions, create or resume an exercise, undertake scrutiny, record understanding and keep history, without knowing the database. Schemas, errors, permissions and limits are exposed. No mandatory general-purpose digital mind.\n\n## 27 translation process\n\nTranslation consumes wording, lexical ids, components, relationships, expressions, applicable meanings and exact revisions, research, competing interpretations, witnesses and open questions. A translation keeps its source revision, policy, semantic dependencies, grammatical evidence, provenance and alignment, and is itself explorable. Renderings are kept, and affected ones identified rather than rewritten.\n\n## 28 human interface\n\nOpen Scripture anywhere, select a word or expression, explore and follow relationships. The interface consumes the shared capabilities. Workspaces listed are proposed. No elaborate fixed design before contracts are exercised. Unicode, right-to-left Hebrew, polytonic Greek, accessibility and keyboard navigation.\n\n## 29 graphical slice\n\nAfter the contracts are stable, a bounded slice on real data: passage, word, occurrences, lexical id and root, Mahalath definition, other occurrences, context, a phrase of up to five words, its original expressions, exact and related results with their types. No hardcoded results. PySide6 is a candidate. The CLI does not depend on the GUI framework.\n\n## 30 distribution\n\nA coherent installable environment, possibly with profiles (biblical research, integrated knowledge, human exploration, machine consumption), keeping product ownership, versioned compatibility, explicit persistence, shared identity resolution, independent knowledge instances and optional capabilities. Bundling does not make a capability mandatory.\n\n## 31 Windows\n\nValidate against the full corpus, populated dictionary, Unicode, alignment, exploration, research, live reasoning, resumption, interchange and MCP. Keep the application apart from datasets, indexes, knowledge, user research and configuration. Install and update preserve user research. Fixture validation is not full compatibility.\n\n## 32 performance\n\nExploration is interactive. Representative operations are measured. Deterministic exploration needs no reasoning model. Pagination is bounded, corpus-wide scans avoided, and evidence never silently omitted.\n\n## 33 principles\n\nScripture is the authority for biblical meaning. English does not determine original identity. Perception needs no approval. Understanding evolves and competing perceptions coexist with their history. Coverage is not probability; agreement is not truth. Dissonance stays explicit. Modern categories are not imposed. Meanings are not unified or divided for convenience. Homonymy is kept.\n\n## 34 acceptance cases\n\nA \"created\" in Gen 1:1. B a multiword English expression for one original word. C reordered alignment. D גאל homonymy. E exact phrase. F related phrase. G \"fill the hand\". H Hebrew to Septuagint. I from a Mahalath definition. J the same request through CLI and GUI. K a fresh agent through a structured interface or MCP. L the Windows package with real data.\n\n## 36 sequence\n\nStage 1 governance and corpus. Stage 2 translation alignment. Stage 3 shared exploration. Stage 4 interoperability. Stage 5 human interface. Stage 6 distribution.\n"
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-explained-bounded-traversal",
+        "type": "Requirement",
+        "name": "Traverse several typed hops and say why",
+        "description": "Tirzah SHALL traverse typed assertions across more than one hop within declared bounds on depth, fan-out and page size, SHALL return for every result the path of assertions that reached it with each assertion's status and provenance, SHALL mark direct results apart from derived ones, and SHALL NOT materialise a transitive closure.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "evidence": [
+            "tirzah-owner-integrated:knowledge/sources/tirzah-owner-integrated.md#L50-L53",
+            "tirzah-owner-integrated:knowledge/sources/tirzah-owner-integrated.md#L55-L58"
+          ],
+          "inference": "The owner stated this direction. The wording of the record is the agent's. This proposal is not approval.",
+          "acceptance": "A two-hop traversal returns each result with the two assertion ids that reached it, stops at the depth bound and reports truncation."
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-identity-survives-persistence",
+        "type": "Requirement",
+        "name": "An identity does not depend on where it is stored",
+        "description": "A logical identity and a revision identity SHALL resolve to the same entity and revision in every supported persistence configuration, and moving data between configurations SHALL NOT change either.",
+        "status": "proposed",
+        "metadata": {
+          "basis": "stated",
+          "evidence": [
+            "tirzah-owner-integrated:knowledge/sources/tirzah-owner-integrated.md#L45-L48"
+          ],
+          "inference": "The owner stated this direction. The wording of the record is the agent's. This proposal is not approval.",
+          "acceptance": "Records exported from one store and imported into another keep every entity, assertion and revision id."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-explained-bounded-traversal-specifies-model-primitive-composition",
+        "type": "specifies",
+        "from": "requirement-explained-bounded-traversal",
+        "to": "model-primitive-composition",
+        "rationale": "Traversal is one of the composable primitives."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-explained-bounded-traversal-refines-requirement-composable-read-primitives",
+        "type": "refines",
+        "from": "requirement-explained-bounded-traversal",
+        "to": "requirement-composable-read-primitives",
+        "rationale": "It refines relationship traversal with paths and bounds."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-identity-survives-persistence-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-identity-survives-persistence",
+        "to": "model-exact-evidence",
+        "rationale": "Exact evidence depends on stable identity across stores."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-identity-survives-persistence",
+      "patch": {
+        "status": "partial",
+        "metadata": {
+          "gaps": "Records exported and imported keep their ids (tested in Ed). A ledger can now be opened read-only as an unchanging snapshot (Ledger(read_only=True), 12f6d90), and Ed read the same corpus that way from Windows over a network share with the same ids and results."
+        }
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
