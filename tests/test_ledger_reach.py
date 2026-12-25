@@ -136,3 +136,22 @@ def test_a_changed_source_leads_to_what_rests_on_it(held):
     assert _ids(held.reach("one", changed, [("rests_on", "in")])) == ["source", "reading", "plan"]
     # Following changes nothing.
     assert held.instance_revision("one") == seen + 1
+
+
+def test_changes_since_a_revision_do_not_read_every_row(tmp_path):
+    """The cost of taking up one change must not grow with everything written before it."""
+    ledger = Ledger(tmp_path / "ledger.sqlite")
+    asked = []
+    ledger._conn.set_trace_callback(asked.append)
+    ledger.create_instance("one", config={"consumer": "test"}, authority="tester")
+    _things(ledger, "a", "b")
+    asked.clear()
+    ledger.changes("one", 1)
+    ledger._conn.set_trace_callback(None)
+    ranged = [sql for sql in asked if "revision >" in sql]
+    assert len(ranged) == 3
+    for sql in ranged:
+        plan = [row[-1] for row in ledger._conn.execute(f"EXPLAIN QUERY PLAN {sql}")]
+        assert any("revision>" in line for line in plan), plan
+        assert not any("TEMP B-TREE" in line for line in plan), plan
+    ledger.close()

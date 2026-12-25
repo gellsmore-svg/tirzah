@@ -1485,6 +1485,10 @@ class Ledger:
                 FOREIGN KEY (instance_id, assertion_id)
                     REFERENCES assertions(instance_id, assertion_id)
             );
+            -- A reader that takes up what changed since a revision reads only that.
+            CREATE INDEX IF NOT EXISTS idx_entities_revision ON entities(instance_id, revision);
+            CREATE INDEX IF NOT EXISTS idx_assert_revision ON assertions(instance_id, revision);
+            CREATE INDEX IF NOT EXISTS idx_retractions_revision ON retractions(instance_id, revision);
             CREATE TABLE IF NOT EXISTS sequence_members (
                 instance_id TEXT NOT NULL,
                 sequence_id TEXT NOT NULL,
