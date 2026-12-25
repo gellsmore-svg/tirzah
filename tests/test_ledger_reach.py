@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import random
 
 import pytest
 
 from tirzah.ledger import Ledger, LedgerError
-from tirzah.record_log import RecordLog
+from tirzah.record_log import PositionLost, RecordLog
 
 BY = {"authority": "tester", "provenance": {"source": "fixture"}}
 
@@ -78,6 +79,47 @@ def test_cycles_end_second_paths_are_kept_and_limits_are_admitted(held):
             held.reach("one", **{"start_ids": ["a"], "follow": [("needs", "in")], **bad})
 
 
+def test_several_starts_are_held_to_the_limit_and_the_rest_are_named(held):
+    """Independently reported: with several starts, more entities came back than the limit allowed."""
+    _things(held, *"abcdef")
+    _link(held, "l1", "e", "needs", "a")
+    _link(held, "l2", "f", "needs", "d")
+    found = held.reach("one", ["a", "b", "c", "d"], [("needs", "in")], limit=2)
+    assert _ids(found) == ["a", "b"]
+    assert (found["complete"], found["cut_by"]) == (False, ["limit"])
+    assert (found["starts_left_out"], found["unfollowed"]) == (["c", "d"], ["a"])
+    for limit in range(1, 8):
+        found = held.reach("one", ["a", "b", "c", "d"], [("needs", "in")], limit=limit)
+        assert len(found["items"]) == min(limit, 6)
+        assert found["complete"] is (limit >= 6)
+    # Exactly at the limit, with nothing beyond, the result is whole.
+    assert held.reach("one", ["b", "c"], [("needs", "in")], limit=2)["complete"] is True
+
+
+def test_one_start_reached_from_another_keeps_that_path(held):
+    _things(held, "a", "b", "c")
+    _link(held, "l1", "b", "needs", "a")
+    _link(held, "l2", "c", "needs", "b")
+    _link(held, "l3", "a", "needs", "c")
+    found = {item["entity_id"]: item for item in held.reach("one", ["a", "b"], [("needs", "in")])["items"]}
+    assert [(found[name]["depth"], found[name]["before"]) for name in "ab"] == [(0, None), (0, None)]
+    assert [step["assertion_id"] for step in found["b"]["reached_from"]] == ["l1"]
+    assert [step["assertion_id"] for step in found["a"]["reached_from"]] == ["l3"]
+    # Direction is kept: the other way round, other things are reached.
+    assert _ids(held.reach("one", ["b"], [("needs", "out")], max_depth=1)) == ["b", "a"]
+
+
+def test_an_incomplete_result_says_why_and_where(held):
+    _things(held, "a", "b", "c", "d")
+    for name, subject, target in (("l1", "b", "a"), ("l2", "c", "b"), ("l3", "d", "a")):
+        _link(held, name, subject, "needs", target)
+    near = held.reach("one", ["a"], [("needs", "in")], max_depth=1)
+    assert (near["complete"], near["cut_by"], near["unfollowed"]) == (False, ["max_depth"], ["b"])
+    kept_out = held.reach("one", ["a", "c"], [("needs", "in")], stop=["b", "c"])
+    assert (_ids(kept_out), kept_out["complete"], kept_out["stopped_at"]) == (["a", "d"], True, ["b", "c"])
+    assert held.reach("one", ["a"], [("needs", "in")], max_depth=2)["complete"] is True
+
+
 def test_reach_agrees_with_a_plain_search_on_random_graphs(held):
     chance = random.Random(5)
     names = [f"n{number}" for number in range(500)]
@@ -122,6 +164,10 @@ def test_changes_lists_only_what_was_written_since(held):
     assert parts == ["s1", "s2", "l1"]
     with pytest.raises(LedgerError):
         held.changes("one", 999)
+    # A bound before the start would send the reader back over what it already took.
+    with pytest.raises(LedgerError):
+        held.changes("one", 3, through=1)
+    assert held.changes("one", 3, through=3)["through"] == 3
 
 
 def test_a_changed_source_leads_to_what_rests_on_it(held):
@@ -155,3 +201,48 @@ def test_changes_since_a_revision_do_not_read_every_row(tmp_path):
         assert any("revision>" in line for line in plan), plan
         assert not any("TEMP B-TREE" in line for line in plan), plan
     ledger.close()
+
+
+def test_a_restored_log_is_not_taken_for_the_one_that_was_read(tmp_path):
+    """The revision number alone cannot tell. Restored from a backup and written to again, it comes round once more."""
+    log = RecordLog.open(tmp_path / "log")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    log.create_instance("other", config={"consumer": "test"}, authority="tester")
+    assert log.position("one") == {"revision": 0, "commit": None}
+    _things(log, "a")
+    backup = log.log_path.read_bytes()
+    _things(log, "b")
+    at = log.position("one")
+    _things(log, "b")  # the same again changes nothing, so the position stands
+    log.put_entity("other", "x", "thing", {}, **BY)
+    assert log.position("one") == at
+    _things(log, "c")
+    found = log.changes("one", at["revision"], commit=at["commit"])
+    assert [row["entity_id"] for row in found["entities"]] == ["c"]
+    log.close()
+    (tmp_path / "log" / "records.jsonl").write_bytes(backup)
+    restored = RecordLog.open(tmp_path / "log")
+    with pytest.raises(LedgerError):  # it has not got that far
+        restored.changes("one", at["revision"], commit=at["commit"])
+    _things(restored, "z", "c")
+    assert [row["entity_id"] for row in restored.changes("one", at["revision"])["entities"]] == ["c"]  # "z" is missed
+    with pytest.raises(PositionLost):
+        restored.changes("one", at["revision"], commit=at["commit"])
+    restored.close()
+
+
+def test_a_log_written_before_commits_had_an_identity_is_still_read(tmp_path):
+    log = RecordLog.open(tmp_path / "log")
+    log.create_instance("one", config={"consumer": "test"}, authority="tester")
+    _things(log, "a")
+    log.close()
+    path = tmp_path / "log" / "records.jsonl"
+    old = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("".join(json.dumps({k: v for k, v in row.items() if k not in {"id", "revisions"}}) + "\n" for row in old))
+    log = RecordLog.open(tmp_path / "log")
+    assert log.position("one") == {"revision": 1, "commit": None}
+    _things(log, "b")
+    assert log.position("one")["commit"]
+    assert [row["entity_id"] for row in log.changes("one", 1)["entities"]] == ["b"]
+    assert log.verify()["matches"]
+    log.close()

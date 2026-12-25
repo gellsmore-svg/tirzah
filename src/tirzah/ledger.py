@@ -526,6 +526,10 @@ class Ledger:
         rows = self._conn.execute("SELECT instance_id, revision FROM instances ORDER BY instance_id").fetchall()
         return {row["instance_id"]: int(row["revision"]) for row in rows}
 
+    def revisions_written(self) -> dict[str, int]:
+        """The new revision of each instance that the transaction under way has changed."""
+        return dict(self._tx_revision)
+
     def content_digest(self) -> str:
         """SHA-256 of every stored fact, in key order. Extension rows are derived and left out."""
         digest = hashlib.sha256()
@@ -933,11 +937,16 @@ class Ledger:
         caller's judgement; this only follows them. An entity is listed once,
         with its ``depth``, the entity and assertion ``before`` it on one
         shortest path, and every step by which it was ``reached_from``, so a
-        cycle ends and a second path is not lost. An entity in ``stop`` is
-        neither listed nor followed.
+        cycle ends and a second path is not lost. That holds for a start too,
+        when another start or a cycle leads to it.
 
-        At most ``limit`` entities are listed. ``complete`` is false when that
-        limit, or ``max_depth``, left something out.
+        At most ``limit`` entities are listed, starts included. ``complete`` is
+        false when that limit, or ``max_depth``, left something out, and then
+        ``cut_by`` names which. ``starts_left_out`` lists the starts there was no
+        room for, and ``unfollowed`` the listed entities from which a step
+        leads to something that is not listed. An entity in ``stop`` is neither
+        listed nor followed. The caller asked for that, so it does not make the
+        result incomplete, but each one that was met is in ``stopped_at``.
         """
         self._require_instance(instance_id)
         if status not in STATUSES:
@@ -953,15 +962,19 @@ class Ledger:
             if direction not in {"out", "in"}:
                 raise LedgerError("a followed predicate's direction must be out or in")
             steps.append((_check_ident(predicate, "predicate"), direction))
-        stop = set(stop)
+        stop, met = set(stop), set()
         found: dict[str, dict[str, Any]] = {}
-        frontier = []
+        left_out, unfollowed, cut_by = [], {}, set()
         for start in dict.fromkeys(start_ids):
             self._require_entity(instance_id, _check_ident(start, "start_id"))
-            if start not in stop:
+            if start in stop:
+                met.add(start)
+            elif len(found) >= limit:
+                left_out.append(start)
+                cut_by.add("limit")
+            else:
                 found[start] = {"entity_id": start, "depth": 0, "before": None, "reached_from": []}
-                frontier.append(start)
-        starts, complete, depth = set(found), True, 0
+        frontier, depth = list(found), 0
         while frontier:
             depth += 1
             arrivals: dict[str, list[dict[str, Any]]] = {}
@@ -982,33 +995,44 @@ class Ledger:
             for near in frontier:
                 for step in sorted(arrivals.get(near, ()), key=lambda item: item["assertion_id"]):
                     far = step["far"]
-                    if far in stop or far in starts:
+                    if far in stop:
+                        met.add(far)
                         continue
                     held = found.get(far)
                     if held is None:
-                        if len(found) >= limit or (max_depth is not None and depth > max_depth):
-                            complete = False
+                        beyond = max_depth is not None and depth > max_depth
+                        if beyond or len(found) >= limit:
+                            cut_by.add("max_depth" if beyond else "limit")
+                            unfollowed[near] = None
                             continue
                         held = found[far] = {"entity_id": far, "depth": depth, "before": None, "reached_from": []}
                         following.append(far)
                     by = {"entity_id": near, "assertion_id": step["assertion_id"], "predicate": step["predicate"]}
-                    held["before"] = held["before"] or by
+                    if held["depth"] and held["before"] is None:
+                        held["before"] = by
                     held["reached_from"].append(by)
             frontier = following
-        return {"complete": complete, "items": list(found.values())}
+        return {
+            "complete": not cut_by, "cut_by": sorted(cut_by), "starts_left_out": left_out,
+            "unfollowed": list(unfollowed), "stopped_at": sorted(met), "items": list(found.values()),
+        }
 
     def changes(self, instance_id: str, since: int, *, through: int | None = None) -> dict[str, Any]:
         """What was written after revision ``since``, so a reader can take up only that.
 
         Entities, assertions and retractions are listed in the order they were
         written. A superseding assertion names the one it ``supersedes``. Each
-        assertion's status is its present one. Blobs and sequences are left out. ``through`` bounds the revisions
-        read; pass the returned ``through`` as the next ``since``. Nothing here
-        says what a change means.
+        assertion's status is its present one. Blobs and sequences are left out.
+        ``through`` bounds the revisions read, and one before ``since`` is
+        refused. Pass the returned ``through`` as the next ``since``: it never
+        goes back, and there is more to read while it is less than
+        ``current``. Nothing here says what a change means.
         """
         current = self.instance_revision(instance_id)
         if since < 0 or since > current:
             raise LedgerError(f"since must be from 0 to the current revision, {current}")
+        if through is not None and through < since:
+            raise LedgerError(f"through must not be before since, {since}")
         through = current if through is None else min(through, current)
         found: dict[str, Any] = {"since": since, "through": through, "current": current}
         for table, name, adapt in (
@@ -1016,7 +1040,7 @@ class Ledger:
             ("assertions", "assertions", self._assertion_dict),
             ("retractions", "retractions", self._retraction_dict),
         ):
-            rows = [] if through <= since else self._conn.execute(
+            rows = [] if through == since else self._conn.execute(
                 f"SELECT * FROM {table} WHERE instance_id = ? AND revision > ? AND revision <= ? "
                 f"ORDER BY revision, rowid",
                 (instance_id, since, through),

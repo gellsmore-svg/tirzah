@@ -1029,7 +1029,7 @@
           "evidence": [
             "tirzah-semantic-engine-design:design-work/semantic-engine-iomr/design-basis.md#First realisation",
             "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Transitive access",
-            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation",
+            "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#First implementation",
             "tirzah-m2-relational-evidence:design-work/semantic-engine-iomr/M2-RELATIONAL-MEMORY.md#Discovery and provenance"
           ],
           "acceptance": "A restricted client cannot retrieve denied content, link-derived information, restricted identities or existence hints through search, direct lookup, graph traversal, mappings, history, scores or error details. Eligible results are not displaced by ineligible candidates. Compare a denied ground of a ground with an absent-ground control. An allowed endpoint or alternative ground does not make a restricted derivation eligible for discovery or portable selection. A denied transitive ground does not consume visible fan-out; revocation applies to historical and current paths.",
@@ -1325,7 +1325,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-assertion-lifecycle",
         "Resolution": "Graham accepted on 7 December 2026. Record retirement and preserve earlier revisions. First-slice writes do not purge history. Retention and physical erasure belong to separate governance.",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#Execution authority and safeguards"
       }
     },
     {
@@ -1448,7 +1448,7 @@
           "evidence": [
             "tirzah-tranche-2:design-work/semantic-engine-iomr/tranche-2-primitives.md#Mapping by reference",
             "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Chronological assertion revisions",
-            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+            "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#First implementation"
           ]
         }
       }
@@ -1830,7 +1830,7 @@
           "inference": "Stated from owner comment 7488789774 on issue #89. The seven acceptances and the portable JSON requirement are the owner's words. Mechanism and file layout are not part of this decision.",
           "evidence": [
             "tirzah-owner-2026-12-07:design-work/semantic-engine-iomr/owner-decisions-2026-12-07.md#Owner acceptance",
-            "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
+            "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#Execution authority and safeguards"
           ]
         }
       }
@@ -1886,7 +1886,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-bounded-consistent-operations",
         "Resolution": "Graham accepted on 7 December 2026. Declare safe limits for requests, reads and mutations in the experiment. Measure under those limits before making numeric performance commitments.",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#Execution authority and safeguards"
       }
     },
     {
@@ -1902,7 +1902,7 @@
         "Owner": "product owner",
         "Blocks": "requirement-portable-persistence-behaviour",
         "Resolution": "Graham accepted on 7 December 2026. Use functional offline JSON and MongoDB with the same semantic contract. Compare the minimal file layout, atomicity, reopen and parity as engineering evidence.",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#Execution authority and safeguards"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#Execution authority and safeguards"
       }
     },
     {
@@ -2055,8 +2055,8 @@
       "op": "declare_source",
       "source": {
         "alias": "tirzah-build-owner-2026-12-07",
-        "path": "BUILD-NEXT.md",
-        "ref": "1e3501a511870acee819464e28b237b26319f1e2"
+        "path": "docs/history/BUILD-NEXT-to-2026-12-24.md",
+        "ref": "165b87a75780aeccbfcc8fb04a7efc78c3626e13"
       }
     },
     {
@@ -2072,7 +2072,7 @@
         "Owner": "product owner",
         "Blocks": "None",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#First implementation"
       }
     },
     {
@@ -2088,7 +2088,7 @@
         "Owner": "product owner",
         "Blocks": "None",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#First implementation"
       }
     },
     {
@@ -2104,15 +2104,15 @@
         "Owner": "product owner",
         "Blocks": "None",
         "Resolution": "unresolved",
-        "Evidence": "tirzah-build-owner-2026-12-07:BUILD-NEXT.md#First implementation; tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Storage measurements"
+        "Evidence": "tirzah-build-owner-2026-12-07:docs/history/BUILD-NEXT-to-2026-12-24.md#First implementation; tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Storage measurements"
       }
     },
     {
       "op": "declare_source",
       "source": {
         "alias": "tirzah-m1-tranche",
-        "path": "BUILD-NEXT.md",
-        "ref": "fe862c3d516bd1c00f4f24103113d01f12e4da88"
+        "path": "docs/history/BUILD-NEXT-to-2026-12-24.md",
+        "ref": "165b87a75780aeccbfcc8fb04a7efc78c3626e13"
       }
     },
     {
@@ -2137,7 +2137,7 @@
           "acceptance": "On JSON and real MongoDB, a paged listing returns visible keys in ascending order with a continuation; a key whose closure is unreadable takes no slot and is never a continuation; revoked grants empty the listing; a denied and an absent lookup raise the same error.",
           "inference": "Stated by the M1 tranche item (1). Ascending key order, the after/next cursor and the work status filter are implementation choices recorded as evidence, not owner decisions.",
           "evidence": [
-            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-tranche:docs/history/BUILD-NEXT-to-2026-12-24.md#P0 — durable memory and work substrate",
             "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
           ]
         }
@@ -2177,7 +2177,7 @@
           "acceptance": "Missing required, wrongly typed, undeclared and non-finite attribute values are refused; a revised entity keeps its identity and type with earlier attributes readable by exact revision; adoption of a contract that existing entities violate is refused.",
           "inference": "Stated by M1 tranche item (2) as G1. Scalar attribute types and a fixed type per identity are implementation choices.",
           "evidence": [
-            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-tranche:docs/history/BUILD-NEXT-to-2026-12-24.md#P0 — durable memory and work substrate",
             "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
           ]
         }
@@ -2207,7 +2207,7 @@
           "acceptance": "On independent cases, a declared, pinned reference is accepted; an undeclared model reusing a type name or a prefixed name is refused; a declared model whose pinned contract lacks the type is refused; a writer without read access is refused; re-pinning to an incompatible revision is refused while links rely on the old one.",
           "inference": "Stated by M1 tranche item (2) and the 8 December owner addendum. Using scope as the model namespace (alternative B) is an engineering choice; separating model identity from access scope remains an open question.",
           "evidence": [
-            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-tranche:docs/history/BUILD-NEXT-to-2026-12-24.md#P0 — durable memory and work substrate",
             "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Competing namespace choices"
           ]
         }
@@ -2247,7 +2247,7 @@
           "acceptance": "A principal with attest authority records a speaker, kept apart from the recording principal; a principal without it is refused; the attestation is not included in portable export.",
           "inference": "Stated by M1 tranche item (2) as G3. Excluding attestation from portable export is a conservative choice pending an owner question.",
           "evidence": [
-            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-tranche:docs/history/BUILD-NEXT-to-2026-12-24.md#P0 — durable memory and work substrate",
             "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#What was delivered"
           ]
         }
@@ -2277,7 +2277,7 @@
           "acceptance": "Concurrent claims publish exactly one; stale transitions conflict; a duplicate receipt writes nothing; only the claimer completes; a result relying on a superseded revision is refused; revoked authority blocks completion; a semantic change and a result publish atomically; an interrupted claim leaves the item recoverable after restart; release, failure and retry are explicit.",
           "inference": "Stated by M1 tranche item (3). No leases or time-based expiry are implemented; who owns quiet-period scheduling stays with consumers and the owner.",
           "evidence": [
-            "tirzah-m1-tranche:BUILD-NEXT.md#P0 — durable memory and work substrate",
+            "tirzah-m1-tranche:docs/history/BUILD-NEXT-to-2026-12-24.md#P0 — durable memory and work substrate",
             "tirzah-m1-results:design-work/semantic-engine-iomr/M1-RESULTS.md#Robustness controls (all four backends unless stated)"
           ]
         }
@@ -2585,16 +2585,16 @@
         "id": "requirement-ledger-reach-and-changes",
         "type": "Requirement",
         "name": "Say what changed and what it reaches",
-        "description": "Tirzah SHALL return what was written to a ledger instance after a given revision without reading what was written before it, and SHALL follow predicates named by the consumer over several steps, returning each entity once with a path to it and stating whether the result is complete. Tirzah SHALL NOT decide what a change means and SHALL NOT create a reconsideration.",
+        "description": "Tirzah SHALL return what was written to a ledger instance after a given revision without reading what was written before it, SHALL refuse a position that belongs to a history the log no longer holds, and SHALL follow predicates named by the consumer over several steps, returning each entity once with every step that led to it, never more entities than the stated limit, and stating what cut a partial result short. Tirzah SHALL NOT decide what a change means and SHALL NOT create a reconsideration.",
         "status": "partial",
         "metadata": {
           "basis": "inferred",
           "inference": "A changed understanding, decision or requirement can affect what relies on it in any consumer. Detecting the change and following relations are generic. Whether something still holds is the consumer's judgement.",
-          "acceptance": "A superseding assertion is listed with the one it supersedes. On random graphs with cycles, reach equals an independent breadth-first search. A limit that cuts the result short is reported. The query plan for changes searches an index on revision in each table.",
+          "acceptance": "A superseding assertion is listed with the one it supersedes. On random graphs with cycles, reach equals an independent breadth-first search. With several starts, no more entities than the limit are listed and the starts left out are named. An upper revision before the starting one is refused. After a log is restored from a backup and written to again, a reader's earlier position is refused. The query plan for changes searches an index on revision in each table.",
           "evidence": [
             "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#L61-L64"
           ],
-          "gaps": "Implemented for the ledger and the record log, and used by Jethro 0.4 (tests/test_ledger_reach.py). The experimental semantic engine and document memory do not offer it. Blobs and sequences are not listed among changes."
+          "gaps": "Implemented for the ledger and the record log, and used by Jethro (tests/test_ledger_reach.py). Commits written before 25 December 2026 have no identity, so a position in them cannot be checked. The experimental semantic engine and document memory do not offer it. Blobs and sequences are not listed among changes."
         }
       }
     },

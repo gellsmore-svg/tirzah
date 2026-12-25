@@ -32,13 +32,24 @@ one predicate out from a subject or back from an object.
 
 `reach` follows several predicates over several steps and returns each entity
 once, nearest first, with one shortest path and every step that led to it. A
-cycle ends. A result that a limit cut short says so. The caller names the
+cycle ends. `limit` counts the starts as well. A result that was cut short says
+which bound cut it, which starts had no room and where following ended, so it
+is not mistaken for a whole impact analysis. The caller names the
 predicates, because only the caller knows which of them mean that one thing
 relies on another. `changes` returns what was written after a revision, so a
 reader that kept something can take up only the difference, or notice that
 evidence it relies on has a successor. Together they answer "what changed, and
 what might it affect?". Whether anything has to be reconsidered is a judgement,
 and it stays with the consumer.
+
+A reader that keeps something derived from a record log keeps the log's
+`position` with it, in the same save. The position is a revision and the
+identity of the commit that made it. After an interruption the reader asks for
+`changes` from that position and goes on. If the log was restored from a backup
+and written to again, the revision number comes round a second time with other
+content. Given the commit as well, `changes` refuses with `PositionLost`, and
+the reader starts again from the whole. Logs written before this have no such
+identity for their earlier commits, and are read as before.
 
 Sequences are ordered entity ids. Rewriting a sequence with different members
 is a conflict. Extension tables are named `x_...`, with `TEXT` or `INTEGER`
@@ -77,3 +88,16 @@ give the ledger a domain vocabulary.
 The database uses WAL and enforces foreign keys. Blobs are stored by SHA-256.
 The media type is the string the caller passed, stripped, at most 200
 characters.
+
+## What consumers have built on this, and where it belongs
+
+Abigail M3.7 and Jethro both keep their records in a record log. This is what Abigail's adapter adds to it, and the judgement on each part.
+
+| Abigail's part | Belongs in | Why |
+|---|---|---|
+| A saved list of what each change wrote, and reading on from it | Tirzah: `changes` | Every log already holds this. A consumer needs no `change:` records of its own |
+| The revision its search index has reached | Tirzah: `position`, and `changes(commit=…)` | A bare revision number cannot show that a log was restored and written to again |
+| Finding exact revisions that refer to one revision | Tirzah: `traverse`, `reach` | Already used, or replaceable |
+| One entity for each revision, and a pointer to the current one | the consumer | Jethro keeps states as superseding assertions instead. Both are sound, and neither is general |
+| Word, memory and recency index | the consumer | It decides what is worth recalling, which is Abigail's judgement |
+| Policy, grants and closures | the consumer, through Tirzah's semantic engine | They follow that engine's contract, not the ledger's |
