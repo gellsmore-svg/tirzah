@@ -798,3 +798,32 @@ def test_the_instance_revision_moves_with_every_write_and_only_then(tmp_path):
     assert ledger.instance_revision("one") > after_entity
     with pytest.raises(LedgerError):
         ledger.instance_revision("absent")
+
+
+@pytest.mark.parametrize("direction", ["out", "in", "both"])
+def test_traversal_reads_only_the_rows_at_that_end(tmp_path, direction):
+    ledger = _open(tmp_path)
+    provenance = {"source": "fixture"}
+    with ledger.transaction():
+        for number in range(60):
+            ledger.put_entity("one", f"item-{number:02d}", "item", {}, authority="tester", provenance=provenance)
+        for number in range(1, 60):
+            ledger.add_assertion(
+                "one", f"link-{number:02d}", subject_id=f"item-{number:02d}", predicate="after",
+                object_id=f"item-{number // 2:02d}", epistemic_class="accepted",
+                authority="tester", provenance=provenance,
+            )
+    statements = []
+    ledger._conn.set_trace_callback(statements.append)
+    page = ledger.traverse("one", "item-10", "after", direction=direction)
+    ledger._conn.set_trace_callback(None)
+    expected = {"out": ["link-10"], "in": ["link-20", "link-21"], "both": ["link-10", "link-20", "link-21"]}
+    assert [row["assertion_id"] for row in page.rows] == expected[direction]
+    plans = [
+        row[3] for statement in statements if "FROM assertions" in statement
+        for row in ledger._conn.execute(f"EXPLAIN QUERY PLAN {statement}")
+    ]
+    searches = [plan for plan in plans if "SEARCH assertions" in plan]
+    assert searches
+    assert all("object_id=?" in plan or "subject_id=?" in plan for plan in searches)
+    ledger.close()

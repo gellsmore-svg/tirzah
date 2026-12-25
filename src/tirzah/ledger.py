@@ -904,7 +904,9 @@ class Ledger:
         return self._page(
             f"SELECT COUNT(*) AS n FROM ({union})",
             params,
-            f"SELECT * FROM ({union}) ORDER BY assertion_id",
+            # The unary plus keeps the order and stops the primary key from serving it,
+            # which would read every assertion in the instance to find a few.
+            f"SELECT * FROM ({union}) ORDER BY +assertion_id",
             params,
             limit,
             offset,
