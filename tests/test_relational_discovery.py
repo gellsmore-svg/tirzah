@@ -156,3 +156,20 @@ def test_multi_seed_uses_one_snapshot_and_atomically_rechecks_current_paths(tmp_
         db.read_exact("reader", link, witness, current=True)
     with pytest.raises(Unavailable):
         db.related_many("reader", "memory", (query, witness))
+
+
+def test_reasserted_relationship_uses_revised_source_and_retains_the_original(tmp_path):
+    path, db, query, witness, position, finding, original, *_ = seed(tmp_path)
+    with db.edit("host", db.revision("host", "memory")) as tx:
+        revised = tx.source(query.key, "memory", "The thermal run now has separate checks.", prior=query)
+        current = tx.assertion(original.key, "memory", "constrains", position, finding,
+                               ((Span(revised, 0, 11), Span(witness, 0, 14)),), prior=original)
+    fresh = open_json(path, administrator="host")
+    hits, = fresh.related_many("reader", "memory", (revised,), relation="constrains", depth=2)
+    hit = next(item for item in hits if item["ref"] == witness.data())
+    assert all(hop["assertion"] == current.data() for hop in hit["path"])
+    assert fresh.read_exact("reader", current, revised, witness, current=True)
+    previous, = fresh.read_exact("reader", original)
+    assert previous["ground_groups"][0][0] == {"ref": query.data(), "span": [0, 7]}
+    with pytest.raises(Unavailable):
+        fresh.read_exact("reader", original, current=True)
