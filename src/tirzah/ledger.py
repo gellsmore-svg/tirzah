@@ -57,6 +57,17 @@ _SQL_TYPE = {"TEXT", "INTEGER"}
 Constraint = Callable[[str, str, Mapping[str, Any]], None]
 
 
+_FACT_TABLES = (
+    ("instances", "instance_id"),
+    ("blobs", "sha256"),
+    ("blob_uses", "instance_id, sha256, provenance"),
+    ("entities", "instance_id, entity_id"),
+    ("assertions", "instance_id, assertion_id"),
+    ("retractions", "instance_id, assertion_id"),
+    ("sequence_members", "instance_id, sequence_id, position"),
+)
+
+
 class LedgerError(ValueError):
     """The ledger refused a call."""
 
@@ -135,7 +146,7 @@ def _pending_log(path: Path) -> bool:
 class Ledger:
     """One SQLite file. Instances inside it do not read each other."""
 
-    def __init__(self, path: str | Path, *, read_only: bool = False):
+    def __init__(self, path: str | Path, *, read_only: bool = False, check_same_thread: bool = True):
         """Open or create a ledger.
 
         ``read_only`` opens an existing ledger as an unchanging snapshot: no
@@ -168,7 +179,7 @@ class Ledger:
                 self._conn = sqlite3.connect(_snapshot_uri(self.path), uri=True)
         else:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(self.path)
+            self._conn = sqlite3.connect(self.path, check_same_thread=check_same_thread)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._depth = 0
@@ -507,6 +518,20 @@ class Ledger:
         self._require_instance(instance_id)
         row = self._conn.execute("SELECT revision FROM instances WHERE instance_id = ?", (instance_id,)).fetchone()
         return int(row["revision"])
+
+    def instance_revisions(self) -> dict[str, int]:
+        """The write revision of every instance in this ledger."""
+        rows = self._conn.execute("SELECT instance_id, revision FROM instances ORDER BY instance_id").fetchall()
+        return {row["instance_id"]: int(row["revision"]) for row in rows}
+
+    def content_digest(self) -> str:
+        """SHA-256 of every stored fact, in key order. Extension rows are derived and left out."""
+        digest = hashlib.sha256()
+        for table, key in _FACT_TABLES:
+            digest.update(f"{table}\n".encode("utf-8"))
+            for row in self._conn.execute(f"SELECT * FROM {table} ORDER BY {key}"):
+                digest.update(repr(tuple(row)).encode("utf-8"))
+        return digest.hexdigest()
 
     def get_assertion(self, instance_id: str, assertion_id: str) -> dict[str, Any] | None:
         self._require_instance(instance_id)
@@ -879,7 +904,9 @@ class Ledger:
         return self._page(
             f"SELECT COUNT(*) AS n FROM ({union})",
             params,
-            f"SELECT * FROM ({union}) ORDER BY assertion_id",
+            # The unary plus keeps the order and stops the primary key from serving it,
+            # which would read every assertion in the instance to find a few.
+            f"SELECT * FROM ({union}) ORDER BY +assertion_id",
             params,
             limit,
             offset,
@@ -1271,9 +1298,10 @@ class Ledger:
             if self._depth == 1:
                 self._conn.execute("COMMIT")
                 self._tx_revision.clear()
-        except Exception:
+        except BaseException:
             if self._depth == 1:
-                self._conn.execute("ROLLBACK")
+                if self._conn.in_transaction:
+                    self._conn.execute("ROLLBACK")
                 self._tx_revision.clear()
             raise
         finally:

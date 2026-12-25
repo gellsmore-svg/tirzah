@@ -46,9 +46,19 @@ destination is removed.
 `tirzah.record_log` is an append-only log of the same facts. The log is
 authoritative. `index.sqlite` beside it is a derived index and is rebuilt
 when the manifest does not match the log. Closing and opening the directory
-needs no database server. A failed transaction appends nothing. This log does
-not replace document memory, and it does not raise the experimental semantic
-snapshot limit. The unapproved record is `requirement-ledger-record-interchange`.
+needs no database server. A failure before the commit line is appended
+leaves the index unchanged and appends nothing. The commit line is the
+publication point: if the index commit fails after that line, the index is
+rebuilt from the log and the write stands. Writers take an exclusive lock
+and readers take a shared lock, so a rebuild does not replace an index
+another process is reading. An open handle checks the index against
+the log whenever it takes the lock, and reopens or rebuilds it if another
+process rebuilt it or stopped after its commit line. An append that stops
+part way is cut off and raised. `reading` holds one published state across
+several queries, `verify` replays the log and compares it with the index, and
+`rebuild` discards the index. This log does not replace document memory, and
+it does not raise the experimental semantic snapshot limit. The unapproved
+record is `requirement-ledger-record-interchange`.
 
 `integrity` returns structural counts. A consumer may register a
 constraint. The constraint sees the operation and the record. It does not
