@@ -30,7 +30,7 @@ import json
 import os
 import tempfile
 import threading
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -237,6 +237,14 @@ class RecordLog:
     def traverse(self, instance_id: str, start_id: str, predicate: str, **fields: Any):
         with self._locked(False):
             return self._ledger.traverse(instance_id, start_id, predicate, **fields)
+
+    def reach(self, instance_id: str, start_ids: Iterable[str], follow: Sequence[tuple[str, str]], **fields: Any):
+        with self._locked(False):
+            return self._ledger.reach(instance_id, start_ids, follow, **fields)
+
+    def changes(self, instance_id: str, since: int, **fields: Any):
+        with self._locked(False):
+            return self._ledger.changes(instance_id, since, **fields)
 
     def integrity(self) -> dict[str, Any]:
         with self._locked(False):

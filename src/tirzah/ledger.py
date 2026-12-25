@@ -21,7 +21,7 @@ import json
 import os
 import re
 import sqlite3
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +51,8 @@ _RECORD_KINDS = (
 _IDENT = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 # Above this many matches, a short page is cheaper in key order than as a sort.
 _SORT_LIMIT = 50_000
+# Values in one IN list. SQLite's own limit is higher.
+_CHUNK = 400
 _EXTENSION = re.compile(r"^x_[a-z][a-z0-9_]{0,62}$")
 _SQL_TYPE = {"TEXT", "INTEGER"}
 
@@ -556,12 +558,7 @@ class Ledger:
         ).fetchone()
         if row is None:
             return None
-        return {
-            "assertion_id": assertion_id,
-            "authority": row["authority"],
-            "provenance": json.loads(row["provenance"]),
-            "revision": row["revision"],
-        }
+        return self._retraction_dict({"assertion_id": assertion_id, **dict(row)})
 
     def subject_ids(
         self,
@@ -917,6 +914,115 @@ class Ledger:
                 "direction": row["direction"],
             },
         )
+
+    def reach(
+        self,
+        instance_id: str,
+        start_ids: Iterable[str],
+        follow: Sequence[tuple[str, str]],
+        *,
+        stop: Iterable[str] = (),
+        status: str = "active",
+        max_depth: int | None = None,
+        limit: int = 1000,
+    ) -> dict[str, Any]:
+        """Entities reached from ``start_ids`` over several steps, nearest first, with how.
+
+        ``follow`` names each predicate to follow and its direction, ``out`` or
+        ``in``. Which predicates mean that one thing relies on another is the
+        caller's judgement; this only follows them. An entity is listed once,
+        with its ``depth``, the entity and assertion ``before`` it on one
+        shortest path, and every step by which it was ``reached_from``, so a
+        cycle ends and a second path is not lost. An entity in ``stop`` is
+        neither listed nor followed.
+
+        At most ``limit`` entities are listed. ``complete`` is false when that
+        limit, or ``max_depth``, left something out.
+        """
+        self._require_instance(instance_id)
+        if status not in STATUSES:
+            raise LedgerError(f"unknown status {status!r}")
+        if not 1 <= limit <= 100000:
+            raise LedgerError("limit must be from 1 to 100000")
+        if max_depth is not None and max_depth < 1:
+            raise LedgerError("max_depth must be at least 1")
+        if not follow:
+            raise LedgerError("reach requires at least one predicate to follow")
+        steps = []
+        for predicate, direction in follow:
+            if direction not in {"out", "in"}:
+                raise LedgerError("a followed predicate's direction must be out or in")
+            steps.append((_check_ident(predicate, "predicate"), direction))
+        stop = set(stop)
+        found: dict[str, dict[str, Any]] = {}
+        frontier = []
+        for start in dict.fromkeys(start_ids):
+            self._require_entity(instance_id, _check_ident(start, "start_id"))
+            if start not in stop:
+                found[start] = {"entity_id": start, "depth": 0, "before": None, "reached_from": []}
+                frontier.append(start)
+        starts, complete, depth = set(found), True, 0
+        while frontier:
+            depth += 1
+            arrivals: dict[str, list[dict[str, Any]]] = {}
+            for predicate, direction in steps:
+                near, far = ("subject_id", "object_id") if direction == "out" else ("object_id", "subject_id")
+                for at in range(0, len(frontier), _CHUNK):
+                    part = frontier[at : at + _CHUNK]
+                    for row in self._conn.execute(
+                        f"SELECT {near} AS near, {far} AS far, assertion_id FROM assertions "
+                        f"WHERE instance_id = ? AND predicate = ? AND status = ? AND object_id IS NOT NULL "
+                        f"AND {near} IN ({', '.join('?' * len(part))})",
+                        (instance_id, predicate, status, *part),
+                    ):
+                        arrivals.setdefault(row["near"], []).append(
+                            {"far": row["far"], "assertion_id": row["assertion_id"], "predicate": predicate}
+                        )
+            following = []
+            for near in frontier:
+                for step in sorted(arrivals.get(near, ()), key=lambda item: item["assertion_id"]):
+                    far = step["far"]
+                    if far in stop or far in starts:
+                        continue
+                    held = found.get(far)
+                    if held is None:
+                        if len(found) >= limit or (max_depth is not None and depth > max_depth):
+                            complete = False
+                            continue
+                        held = found[far] = {"entity_id": far, "depth": depth, "before": None, "reached_from": []}
+                        following.append(far)
+                    by = {"entity_id": near, "assertion_id": step["assertion_id"], "predicate": step["predicate"]}
+                    held["before"] = held["before"] or by
+                    held["reached_from"].append(by)
+            frontier = following
+        return {"complete": complete, "items": list(found.values())}
+
+    def changes(self, instance_id: str, since: int, *, through: int | None = None) -> dict[str, Any]:
+        """What was written after revision ``since``, so a reader can take up only that.
+
+        Entities, assertions and retractions are listed in the order they were
+        written. A superseding assertion names the one it ``supersedes``. Each
+        assertion's status is its present one. Blobs and sequences are left out. ``through`` bounds the revisions
+        read; pass the returned ``through`` as the next ``since``. Nothing here
+        says what a change means.
+        """
+        current = self.instance_revision(instance_id)
+        if since < 0 or since > current:
+            raise LedgerError(f"since must be from 0 to the current revision, {current}")
+        through = current if through is None else min(through, current)
+        found: dict[str, Any] = {"since": since, "through": through, "current": current}
+        for table, name, adapt in (
+            ("entities", "entities", self._entity_dict),
+            ("assertions", "assertions", self._assertion_dict),
+            ("retractions", "retractions", self._retraction_dict),
+        ):
+            rows = [] if through <= since else self._conn.execute(
+                f"SELECT * FROM {table} WHERE instance_id = ? AND revision > ? AND revision <= ? "
+                f"ORDER BY revision, rowid",
+                (instance_id, since, through),
+            )
+            found[name] = [adapt(row) for row in rows]
+        return found
 
     def create_extension_table(self, name: str, columns: Sequence[tuple[str, str]]) -> None:
         """Create an `x_` table. The ledger does not treat its rows as evidence."""
@@ -1502,6 +1608,14 @@ class Ledger:
             "entity_id": row["entity_id"],
             "entity_type": row["entity_type"],
             "payload": json.loads(row["payload"]),
+            "authority": row["authority"],
+            "provenance": json.loads(row["provenance"]),
+            "revision": row["revision"],
+        }
+
+    def _retraction_dict(self, row: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "assertion_id": row["assertion_id"],
             "authority": row["authority"],
             "provenance": json.loads(row["provenance"]),
             "revision": row["revision"],

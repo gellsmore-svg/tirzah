@@ -30,6 +30,16 @@ orders each chunk by assertion id afterwards. Ordering that read by assertion
 id in SQL would follow the primary key and scan the instance. `traverse` follows
 one predicate out from a subject or back from an object.
 
+`reach` follows several predicates over several steps and returns each entity
+once, nearest first, with one shortest path and every step that led to it. A
+cycle ends. A result that a limit cut short says so. The caller names the
+predicates, because only the caller knows which of them mean that one thing
+relies on another. `changes` returns what was written after a revision, so a
+reader that kept something can take up only the difference, or notice that
+evidence it relies on has a successor. Together they answer "what changed, and
+what might it affect?". Whether anything has to be reconsidered is a judgement,
+and it stays with the consumer.
+
 Sequences are ordered entity ids. Rewriting a sequence with different members
 is a conflict. Extension tables are named `x_...`, with `TEXT` or `INTEGER`
 columns, and they are keyed by instance so two consumers do not see each
