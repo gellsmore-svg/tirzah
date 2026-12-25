@@ -30,7 +30,8 @@ import json
 import os
 import tempfile
 import threading
-from collections.abc import Iterator, Sequence
+import uuid
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,10 @@ def _thread_lock(directory: Path) -> threading.Lock:
         return lock
 
 OPLOG_FORMAT = "tirzah-ledger-oplog-1"
+
+
+class PositionLost(LedgerError):
+    """A reader's position belongs to a history that this log no longer holds."""
 
 
 class RecordLog:
@@ -237,6 +242,47 @@ class RecordLog:
     def traverse(self, instance_id: str, start_id: str, predicate: str, **fields: Any):
         with self._locked(False):
             return self._ledger.traverse(instance_id, start_id, predicate, **fields)
+
+    def reach(self, instance_id: str, start_ids: Iterable[str], follow: Sequence[tuple[str, str]], **fields: Any):
+        with self._locked(False):
+            return self._ledger.reach(instance_id, start_ids, follow, **fields)
+
+    def changes(self, instance_id: str, since: int, *, commit: str | None = None, **fields: Any):
+        """``Ledger.changes``, for a reader that may hold a position from another history.
+
+        ``commit`` is the one that ``position`` gave with ``since``. If the log
+        was restored from a backup and written to again, the same revision is
+        another commit, and the reader is refused rather than given changes
+        that do not follow what it holds.
+        """
+        with self._locked(False):
+            if commit is not None and self._commit_at(instance_id, since) != commit:
+                raise PositionLost(
+                    f"revision {since} of {instance_id!r} is not the one that was read; read the instance again"
+                )
+            return self._ledger.changes(instance_id, since, **fields)
+
+    def position(self, instance_id: str) -> dict[str, Any]:
+        """Where the instance has got to: what a reader keeps in order to ask for later ``changes``.
+
+        ``commit`` identifies the write that led here. It is None when that was
+        written before commits had an identity, and then it cannot be checked.
+        """
+        with self._locked(False):
+            revision = self._ledger.instance_revision(instance_id)
+            return {"revision": revision, "commit": self._commit_at(instance_id, revision)}
+
+    def _commit_at(self, instance_id: str, revision: int) -> str | None:
+        """The commit that brought an instance to a revision, looked for from the end of the log."""
+        for line in _lines_from_end(self.log_path):
+            record = json.loads(line)
+            if "id" not in record:
+                return None  # nor has any commit before it
+            reached = record["revisions"].get(instance_id)
+            if reached is None or reached > revision:
+                continue
+            return record["id"] if reached == revision else None
+        return None
 
     def integrity(self) -> dict[str, Any]:
         with self._locked(False):
@@ -427,7 +473,11 @@ class RecordLog:
         self._write_manifest()
 
     def _append_commit(self, operations: list[dict[str, Any]]) -> None:
-        _append(self.log_path, _line({"kind": "commit", "operations": operations}))
+        # The identity tells this history from one that was restored and then written to again.
+        _append(self.log_path, _line({
+            "kind": "commit", "id": uuid.uuid4().hex, "operations": operations,
+            "revisions": self._ledger.revisions_written(),
+        }))
 
     def _write_manifest(self) -> None:
         body = {
@@ -566,6 +616,22 @@ def _replay(ledger: Ledger, path: Path) -> int:
                 _apply(ledger, operation)
         commits += 1
     return commits
+
+
+def _lines_from_end(path: Path) -> Iterator[bytes]:
+    """The complete lines of a file, last first, without reading what comes before the last one asked for."""
+    with path.open("rb") as handle:
+        at, held = handle.seek(0, os.SEEK_END), b""
+        while at:
+            start = max(0, at - 65536)
+            handle.seek(start)
+            held = handle.read(at - start) + held
+            at = start
+            first, *lines = held.split(b"\n")
+            yield from (line for line in reversed(lines) if line)
+            held = first
+        if held:
+            yield held
 
 
 def _records(path: Path) -> Iterator[dict[str, Any]]:
