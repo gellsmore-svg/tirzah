@@ -20,6 +20,7 @@ from tirzah.ingestion.activity import (
 from tirzah.ingestion.dates import annotate_source_dates
 from tirzah.ingestion.files import archive_source, move_request_file
 from tirzah.ingestion.parser import SUPPORTED_SUFFIXES, read_text_source
+from tirzah.local_evidence import prepare_ingestion_evidence, publish_ingestion_evidence
 
 
 def discover_sources(ingest_dir: Path) -> list[Path]:
@@ -75,6 +76,7 @@ def process_next(db: Database, config: AppConfig) -> dict[str, Any]:
         archived_path = archive_source(path, config.paths.archive, checksum)
         result.source.checksum_sha256 = checksum
         result.source.archive_path = str(archived_path)
+        prepare_ingestion_evidence(result, config.runtime)
         inserted = commit_ingestion(db, result, embedder=embedding_adapter(config.runtime))
     except DuplicateSourceError as error:
         dead_letter_path = move_request_file(path, config.paths.dead_letter / "duplicate", checksum)
@@ -186,6 +188,7 @@ def process_next(db: Database, config: AppConfig) -> dict[str, Any]:
         )
         return attach_ingestion_activity(failed, report)
 
+    publish_ingestion_evidence(db, result, inserted, text, association="Initial queued source ingestion.")
     processed_path = move_request_file(path, config.paths.staging / "processed", checksum)
     inserted["archive_path"] = str(archived_path)
     inserted["processed_path"] = str(processed_path)
