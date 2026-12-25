@@ -2578,6 +2578,35 @@
           "gaps": "Records exported and imported keep their ids (tested in Ed). A ledger can now be opened read-only as an unchanging snapshot (Ledger(read_only=True), 12f6d90), and Ed read the same corpus that way from Windows over a network share with the same ids and results."
         }
       }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-ledger-reach-and-changes",
+        "type": "Requirement",
+        "name": "Say what changed and what it reaches",
+        "description": "Tirzah SHALL return what was written to a ledger instance after a given revision without reading what was written before it, and SHALL follow predicates named by the consumer over several steps, returning each entity once with a path to it and stating whether the result is complete. Tirzah SHALL NOT decide what a change means and SHALL NOT create a reconsideration.",
+        "status": "partial",
+        "metadata": {
+          "basis": "inferred",
+          "inference": "A changed understanding, decision or requirement can affect what relies on it in any consumer. Detecting the change and following relations are generic. Whether something still holds is the consumer's judgement.",
+          "acceptance": "A superseding assertion is listed with the one it supersedes. On random graphs with cycles, reach equals an independent breadth-first search. A limit that cuts the result short is reported. The query plan for changes searches an index on revision in each table.",
+          "evidence": [
+            "owner-programme-2026-12-14:design-work/semantic-engine-iomr/owner-programme-2026-12-14.md#L61-L64"
+          ],
+          "gaps": "Implemented for the ledger and the record log, and used by Jethro 0.4 (tests/test_ledger_reach.py). The experimental semantic engine and document memory do not offer it. Blobs and sequences are not listed among changes."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-ledger-reach-and-changes-specifies-model-exact-evidence",
+        "type": "specifies",
+        "from": "requirement-ledger-reach-and-changes",
+        "to": "model-exact-evidence",
+        "rationale": "Say what changed and what it reaches constrains that interaction."
+      }
     }
   ],
   "base_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
