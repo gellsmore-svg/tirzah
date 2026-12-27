@@ -1,14 +1,25 @@
 # Tirzah
 
-**Tirzah gives a local model a memory of your documents that stays faithful
-to the source.** Rather than loading whole documents into a prompt, it
-ingests them into a provenance-aware graph in MongoDB and compiles just the
-relevant, structured context for each question. Every answer can be traced
-back to the exact source text it used.
+**Tirzah provides evidence-grounded memory and semantic persistence for AI systems.** It preserves what was recorded, its relationships and its history, while leaving interpretation to the consumer.
 
-It runs entirely on your own infrastructure (MongoDB for storage, Ollama for
-inference) and is used from a CLI or the
-[Mahlah](https://github.com/gellsmore-svg/Mahlah) chat UI.
+## Two ways to use Tirzah
+
+| Use | Storage and runtime |
+|---|---|
+| **Digital Mind semantic persistence** | Local semantic ledger and portable append-only record log, with a rebuildable SQLite index. No database server is needed. Used by [Abigail](https://github.com/gellsmore-svg/Abigail) and [Jethro](https://github.com/gellsmore-svg/Jethro). |
+| **Document memory and retrieval** | A provenance-aware document graph in MongoDB, with structured retrieval, local or configured model inference, CLI and [Mahlah](https://github.com/gellsmore-svg/Mahlah) chat UI. |
+
+### Semantic persistence
+
+The [ledger and record log reference](docs/ledger.md) describes `tirzah.ledger` and `tirzah.record_log`, including isolated instances, relationships, traversal, revision-aware change feeds, transactional publication and recovery. The record log is authoritative; SQLite is its derived index. The SQLite ledger is also independently usable.
+
+For a ready-to-use Digital Mind, [download the public distribution](https://github.com/gellsmore-svg/Noah/releases) for Windows, Linux or WSL. It contains the pinned Tirzah revision, Abigail, Jethro and Noah. It is independent of the MongoDB document-memory service.
+
+### Document memory
+
+Rather than loading whole documents into a prompt, Tirzah ingests them into a provenance-aware graph and compiles just the relevant structured context for each question. Every answer can be traced back to the exact source text it used.
+
+The remainder of this README describes that document-memory service, including its installation, features and limitations.
 
 ## Is it for you?
 
