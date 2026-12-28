@@ -3,6 +3,17 @@
   "metamodelVersion": "2.1.0",
   "model": "knowledge",
   "model_id": "tirzah-semantic-engine",
-  "sources": [],
+  "sources": [
+    {
+      "alias": "tirzah-m50-t-20261228",
+      "path": "tests/test_semantic_relationships_experiment.py",
+      "ref": "07e9797887933c77bee840ea0b34a9fc7cf2d34c"
+    },
+    {
+      "alias": "tirzah-m50-c-20261228",
+      "path": "CHANGELOG.md",
+      "ref": "07e9797887933c77bee840ea0b34a9fc7cf2d34c"
+    }
+  ],
   "expect": []
 }
