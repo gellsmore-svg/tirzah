@@ -1,1 +1,273 @@
-[]
+[
+  {
+    "id": "intent-evolving-relationships",
+    "type": "Intent",
+    "name": "Keep what relates things as something that can be understood",
+    "description": "Understanding lives in how things stand to each other. Those relationships have to be kept with their own identity, meaning and history, so that they can be doubted, revised and built upon like anything else.",
+    "status": "planned",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-relationships-outlive-revision",
+    "type": "Outcome",
+    "name": "Relationships that outlive their revision",
+    "description": "Consumers can read what a relationship meant at any time, to whom and in which context, and follow what a change bears on.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "measure": "Every earlier meaning of a relationship and its grounds can be read after it was revised, and consequences are followed to a stated limit.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "system-tirzah",
+    "type": "System",
+    "name": "Tirzah",
+    "description": "Tirzah as a product with a contract of its own.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "system-consumer",
+    "type": "System",
+    "name": "Consuming cognitive system",
+    "description": "Any system that uses this product through its published contract. Abigail is one.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-keep-and-follow-relationships",
+    "type": "Model",
+    "name": "Keep and follow relationships",
+    "description": "A consuming cognitive system writes relationships with their accounts in one transaction. Tirzah keeps every revision, and answers what something is related to, how that came about and what a change may bear on.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "system-system"
+    ]
+  },
+  {
+    "id": "requirement-relationship-identity",
+    "type": "Requirement",
+    "name": "Relationships have identity and meaning",
+    "description": "Tirzah SHALL keep a relationship as an entry with an identity, revisions, freely worded meanings by context and perspective, grounds and standing, SHALL allow several between the same two things, and SHALL allow a relationship to be an end of another.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "acceptance": "Two relationships between the same ends keep different meanings, and one of them is an end of a third.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_the_same_two_things_can_be_joined_in_several_ways_that_each_mean_something",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_relationship_can_be_about_a_relationship_and_be_classified_without_that_being_its_meaning"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-relationship-history",
+    "type": "Requirement",
+    "name": "A revised relationship keeps what it was",
+    "description": "A revision in one context SHALL leave the accounts of other contexts and perspectives as they were, SHALL say why it was made, and SHALL leave every earlier state readable.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "acceptance": "After a revision the earlier state reads as before, and the other accounts are unchanged.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_meaning_evolves_in_one_context_and_stays_in_the_others",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_an_earlier_state_of_the_graph_can_be_read"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_a_meaning_evolves_in_one_context_and_stays_in_the_others",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_an_earlier_state_of_the_graph_can_be_read"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-relationship-consequences",
+    "type": "Requirement",
+    "name": "Consequences are followed and limits disclosed",
+    "description": "Following what a change bears on SHALL give the way to each thing, SHALL end in loops, SHALL say when a limit left something out, and SHALL withhold what the reader may not read.",
+    "status": "implemented",
+    "metadata": {
+      "basis": "derived",
+      "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+      "acceptance": "Loops end, and what was cut off or withheld by a limit is disclosed without naming what may not be read.",
+      "evidence": [
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_consequences_follow_what_carries_and_disclose_what_was_left_out",
+        "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_what_may_not_be_read_is_not_disclosed"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-8a8464bdc3d7a01d01083532",
+          "change_digest": "54e91cdff4002efd6c8ab6ce001a36559971923bc2dc157c1acda0e343c7d330",
+          "origin": "ai-inferred",
+          "author_claim": "Claude Opus 5.6",
+          "original_basis": "inferred",
+          "claimed_basis": "inferred",
+          "original_status": "implemented",
+          "inference": "Written by Claude Opus 5.6 from the cited documents and tests, under the mandate of 28 December 2026 for the next tranche of the Digital Mind.",
+          "evidence": [
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_consequences_follow_what_carries_and_disclose_what_was_left_out",
+            "tirzah-m50-t-20261228:tests/test_semantic_relationships_experiment.py#test_what_may_not_be_read_is_not_disclosed"
+          ],
+          "reviewer": "Claude Opus 5.6, applying model content under Graham's mandate of 28 December 2026, which asks for updated product models without manual approval gates. No person reviewed the records one by one.",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  }
+]

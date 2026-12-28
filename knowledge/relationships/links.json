@@ -1,1 +1,51 @@
-[]
+[
+  {
+    "type": "delivers",
+    "from": "outcome-relationships-outlive-revision",
+    "to": "intent-evolving-relationships",
+    "rationale": "The outcome is an observable part of this purpose.",
+    "id": "outcome-relationships-outlive-revision-delivers-intent-evolving-relationships"
+  },
+  {
+    "type": "serves",
+    "from": "model-keep-and-follow-relationships",
+    "to": "outcome-relationships-outlive-revision",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-keep-and-follow-relationships-serves-outcome-relationships-outlive-revision"
+  },
+  {
+    "type": "involves",
+    "from": "model-keep-and-follow-relationships",
+    "to": "system-tirzah",
+    "rationale": "It takes part in this interaction.",
+    "id": "model-keep-and-follow-relationships-involves-system-tirzah"
+  },
+  {
+    "type": "involves",
+    "from": "model-keep-and-follow-relationships",
+    "to": "system-consumer",
+    "rationale": "It takes part in this interaction.",
+    "id": "model-keep-and-follow-relationships-involves-system-consumer"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-relationship-identity",
+    "to": "model-keep-and-follow-relationships",
+    "rationale": "Constrains this interaction.",
+    "id": "requirement-relationship-identity-specifies-model-keep-and-follow-relationships"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-relationship-history",
+    "to": "model-keep-and-follow-relationships",
+    "rationale": "Constrains this interaction.",
+    "id": "requirement-relationship-history-specifies-model-keep-and-follow-relationships"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-relationship-consequences",
+    "to": "model-keep-and-follow-relationships",
+    "rationale": "Constrains this interaction.",
+    "id": "requirement-relationship-consequences-specifies-model-keep-and-follow-relationships"
+  }
+]

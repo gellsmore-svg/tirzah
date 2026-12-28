@@ -19,6 +19,7 @@ API_FEATURES = frozenset(
         "typed-attributes",  # strict contracts declare types; entities carry checked attributes
         "pinned-references",  # strict contracts pin other scopes' exact contract revisions
         "attested-speaker",  # Transaction.source(speaker=...) with an 'attest' grant
+        "semantic-relationships-1",  # Transaction.relationship, relationships_of, relationship_history, consequences
         "work-records",  # Transaction.work/claim/complete/release/fail/retry
     }
 )

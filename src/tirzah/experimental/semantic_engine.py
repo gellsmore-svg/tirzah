@@ -12,6 +12,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from . import semantic_relationships as relationships
 from .semantic_store import Bounds, Conflict, Store
 
 MAX_TEXT_BYTES = 64 * 1024
@@ -21,11 +22,11 @@ MAX_EDITS = 32
 MAX_ATTRIBUTES = 32
 MAX_ATTRIBUTE_TEXT = 4 * 1024
 MAX_WORK_BYTES = 16 * 1024
-KINDS = {"source", "entity", "assertion", "contract", "mapping", "work"}
+KINDS = {"source", "entity", "assertion", "contract", "mapping", "work", "relationship"}
 PERMISSIONS = {"read", "write", "configure", "export", "attest"}
 ATTRIBUTE_TYPES = {"string", "integer", "number", "boolean"}
 WORK_STATES = {"pending", "claimed", "done", "failed"}
-DISCOVERABLE = {"source", "entity", "contract", "assertion", "work"}
+DISCOVERABLE = {"source", "entity", "contract", "assertion", "work", "relationship"}
 TOKEN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}")
 
 
@@ -298,6 +299,10 @@ class _Snapshot:
             ]
         if ref.kind == "mapping":
             return [Ref(*item) for item in entry["assertions"]]
+        if ref.kind == "relationship":
+            return [Ref(*entry["subject"]), Ref(*entry["object"]), *(
+                Ref(*item) for account in entry["accounts"]
+                for item in (*account["uses"], *(ground["ref"] for ground in account["grounds"])))]
         if ref.kind == "work" and entry.get("trigger"):
             return [Ref(*entry["trigger"])]
         return []
@@ -583,6 +588,110 @@ class Transaction(_Snapshot):
             prior=ref,
             portable=existing["portable"],
         )
+
+    # --- Relationships with an identity and meaning of their own ----------------
+
+    def _account(self, *, label, meaning, context, perspective, standing, carries, uses, grounds) -> dict:
+        _token(standing)
+        if standing == "withdrawn":
+            raise ValueError("Use withdraw_account, which keeps what was said.")
+        if carries not in relationships.CARRIES:
+            raise ValueError("carries must be one of: " + ", ".join(relationships.CARRIES))
+        if len(uses) + len(grounds) > MAX_REFERENCES:
+            raise Bounds("Reference count exceeds the experimental limit.")
+        shown = []
+        for ground in grounds:
+            if isinstance(ground, Span):
+                if ground.end > len(self.closure(ground.source)[ground.source]["text"]):
+                    raise ContractViolation("An evidence span is outside its exact revision.")
+                shown.append({"ref": ground.source.data(), "span": [ground.start, ground.end]})
+            else:
+                shown.append({"ref": self._joinable(ground).data()})
+        return {
+            "context": relationships.words(context, "context", optional=True),
+            "perspective": relationships.words(perspective, "perspective", optional=True),
+            "label": relationships.words(label, "label"), "meaning": relationships.words(meaning, "meaning"),
+            "standing": standing, "carries": carries,
+            "uses": [self._joinable(ref).data() for ref in uses], "grounds": shown,
+        }
+
+    def _joinable(self, ref) -> Ref:
+        if not isinstance(ref, Ref) or ref.kind not in relationships.ENDPOINTS:
+            raise ContractViolation("A relationship joins and cites sources, entities, assertions and relationships.")
+        self.closure(ref)
+        return ref
+
+    def relationship(
+        self, key: str, scope: str, subject: Ref, object_: Ref, *, label: str, meaning: str, because: str,
+        context: str | None = None, perspective: str | None = None, standing: str = "stated",
+        carries: str = "neither", uses: tuple[Ref, ...] = (), grounds: tuple[Ref | Span, ...] = (),
+        prior: Ref | None = None, portable: bool = False,
+    ) -> Ref:
+        """Record a relationship, or what it means in one context or to one party.
+
+        ``label`` is short and ``meaning`` says it in full. With ``prior``, the account for the same context and
+        perspective is replaced, or a further one is added, and all others stay as they were. The ends keep their
+        identity for good, though a later revision may look at later revisions of them.
+        """
+        self.demand(scope, "write")
+        self._joinable(subject), self._joinable(object_)
+        account = self._account(label=label, meaning=meaning, context=context, perspective=perspective, standing=standing,
+                                carries=carries, uses=tuple(uses), grounds=tuple(grounds))
+        because, accounts = relationships.words(because, "because"), []
+        if prior is not None:
+            held = self._relationship(prior)
+            if [subject.kind, subject.key, object_.kind, object_.key] != [*held["subject"][:2], *held["object"][:2]]:
+                raise ContractViolation("A relationship keeps its ends. Another pair of things is another relationship.")
+            accounts = [dict(row) for row in held["accounts"]]
+        at = relationships.place(accounts, account["context"], account["perspective"])
+        change = {"because": because, "did": "added" if at is None else "revised", "context": account["context"],
+                  "perspective": account["perspective"]}
+        if at is None:
+            if len(accounts) == relationships.MAX_ACCOUNTS:
+                raise Bounds("A relationship can have at most 16 accounts.")
+            accounts.append(account)
+        else:
+            accounts[at] = account
+        return self._keep_relationship(key, scope, subject, object_, accounts, change, "active", prior, portable)
+
+    def withdraw_account(
+        self, ref: Ref, *, because: str, context: str | None = None, perspective: str | None = None
+    ) -> Ref:
+        """Say that one account no longer holds. The words stay, and every other account is untouched."""
+        held = self._relationship(ref)
+        accounts = [dict(row) for row in held["accounts"]]
+        at = relationships.place(accounts, context, perspective)
+        if at is None or accounts[at]["standing"] == "withdrawn":
+            raise ContractViolation("There is no such account that still holds.")
+        accounts[at]["standing"] = "withdrawn"
+        change = {"because": relationships.words(because, "because"), "did": "withdrew", "context": context, "perspective": perspective}
+        return self._keep_relationship(ref.key, held["scope"], Ref(*held["subject"]), Ref(*held["object"]), accounts, change,
+                                       "active", ref, held["portable"])
+
+    def retire_relationship(self, ref: Ref, *, because: str) -> Ref:
+        """Say that nothing joins these two things in this way any more. Its accounts stay, as history."""
+        held = self._relationship(ref)
+        change = {"because": relationships.words(because, "because"), "did": "retired", "context": None, "perspective": None}
+        return self._keep_relationship(ref.key, held["scope"], Ref(*held["subject"]), Ref(*held["object"]), held["accounts"], change,
+                                       "retired", ref, held["portable"])
+
+    def _relationship(self, ref: Ref) -> dict:
+        if not isinstance(ref, Ref) or ref.kind != "relationship":
+            raise ValueError("Expected a relationship revision.")
+        held = self.closure(ref)[ref]
+        self.demand(held["scope"], "write")
+        return held
+
+    def _keep_relationship(self, key, scope, subject, object_, accounts, change, status, prior, portable) -> Ref:
+        payload = {"subject": subject.data(), "object": object_.data(), "accounts": accounts, "change": change, "status": status}
+        if prior is not None and prior.key != key:
+            raise Conflict("The expected item revision does not match the current revision.")
+        if ("relationship", key) in {(ref.kind, ref.key) for ref in self._dependencies(Ref("relationship", key, 1), payload)}:
+            raise ContractViolation("A relationship cannot be about itself.")
+        reached = {ref for dep in self._dependencies(Ref("relationship", key, 1), payload) for ref in self.closure(dep)}
+        if len(reached) >= MAX_CLOSURE:
+            raise Bounds("Transitive reference limit exceeded.")
+        return self._append("relationship", key, scope, payload, prior=prior, portable=portable)
 
     def _lookup(self, ref: Ref) -> dict:
         return self.closure(ref)[ref]
@@ -878,7 +987,7 @@ class SemanticEngine:
     @staticmethod
     def _discoverable(snapshot: _Snapshot, scope: str, kind: str) -> dict:
         if kind not in DISCOVERABLE:
-            raise ValueError("Discovery expects source, entity, contract, assertion or work.")
+            raise ValueError("Discovery expects source, entity, contract, assertion, relationship or work.")
         if not snapshot.allowed(scope, "read"):
             return {}
         return snapshot.state["entries"].get(kind, {})
@@ -1023,6 +1132,116 @@ class SemanticEngine:
                     if direction != "outgoing":
                         edges[right].append((left, assertion, label))
         return edges
+
+    # --- Relationships as things in themselves ------------------------------------
+
+    def relationships_of(
+        self, principal: str, scope: str, thing: Ref, *, role: str = "any", limit: int = MAX_REFERENCES,
+        after: str | None = None, as_of: str | None = None, include_retired: bool = False,
+    ) -> dict:
+        """The relationships that one thing plays a part in, whatever revision of it they were said of.
+
+        ``role`` is ``subject``, ``object``, ``cited`` (among its definitions or grounds) or ``any``. ``as_of`` is a UTC
+        time, and gives each relationship as it stood then. An end that has a later revision by now is named in
+        ``revised_since``, because nobody has said whether the relationship still holds of it.
+        """
+        if role not in ("any", "subject", "object", "cited"):
+            raise ValueError("role must be any, subject, object or cited.")
+        if type(limit) is not int or not 1 <= limit <= MAX_REFERENCES:
+            raise Bounds("Discovery limit exceeds the experimental bounds.")
+        snapshot = self._snapshot(principal)
+        if not isinstance(thing, Ref) or thing.kind not in relationships.ENDPOINTS:
+            raise ValueError("Expected a source, entity, assertion or relationship.")
+        snapshot.closure(thing)
+        found = []
+        for entry, roles in self._touching(snapshot, scope, thing.kind, thing.key, as_of=as_of, include_retired=include_retired):
+            key = entry["ref"][1]
+            if (after is not None and key <= after) or role != "any" and role not in roles:
+                continue
+            if len(found) == limit:
+                return {"relationships": found, "next": found[-1]["ref"][1]}
+            revised = [side for side in ("subject", "object") if self._moved_on(snapshot, Ref(*entry[side]))]
+            found.append({**deepcopy(entry), "roles": sorted(roles), "revised_since": revised})
+        return {"relationships": found, "next": None}
+
+    @staticmethod
+    def _moved_on(snapshot: _Snapshot, ref: Ref) -> bool:
+        return len(snapshot.state["entries"].get(ref.kind, {}).get(ref.key, ())) != ref.revision
+
+    def _touching(self, snapshot, scope, kind, key, *, as_of=None, include_retired=False):
+        """Visible relationships at one identity in key order, each with the parts that it plays."""
+        _token(scope)
+        if not snapshot.allowed(scope, "read"):
+            raise Unavailable("Requested material is unavailable.")
+        held = snapshot.state["entries"].get("relationship", {})
+        for name in sorted(self._relationship_keys(snapshot, kind, key)):
+            versions = held.get(name, ())
+            if as_of is not None:
+                versions = [entry for entry in versions if entry["recorded_at"] <= as_of]
+            if not versions:
+                continue
+            entry = versions[-1]
+            if entry["scope"] != scope or entry["status"] == "retired" and not include_retired:
+                continue
+            roles = {side for side in ("subject", "object") if entry[side][:2] == [kind, key]}
+            live = [row for row in entry["accounts"] if row["standing"] != "withdrawn"]
+            if any(ref[:2] == [kind, key] for row in live for ref in (*row["uses"], *(ground["ref"] for ground in row["grounds"]))):
+                roles.add("cited")
+            if not roles:
+                continue
+            try:
+                snapshot.closure(Ref(*entry["ref"]))
+            except Unavailable:
+                continue
+            yield entry, roles
+
+    def _relationship_keys(self, snapshot, kind, key):
+        """Keys of relationships that may ever have named this identity. A store with an index answers this without a scan."""
+        return [name for name, versions in snapshot.state["entries"].get("relationship", {}).items()
+                if any([kind, key] == ref.data()[:2] for entry in versions for ref in snapshot._dependencies(Ref(*entry["ref"]), entry))]
+
+    def relationship_history(self, principal: str, ref: Ref, *, limit: int = MAX_REFERENCES) -> list[dict]:
+        """What each revision changed in meaning, newest first."""
+        if type(limit) is not int or not 1 <= limit <= MAX_REFERENCES:
+            raise Bounds("Discovery limit exceeds the experimental bounds.")
+        if ref.kind != "relationship":
+            raise ValueError("Expected a relationship revision.")
+        snapshot, found = self._snapshot(principal), []
+        for number in range(ref.revision, max(0, ref.revision - limit), -1):
+            at = Ref("relationship", ref.key, number)
+            entry = snapshot.closure(at)[at]
+            before = snapshot._entry(Ref("relationship", ref.key, number - 1)) if number > 1 else None
+            found.append({"at": entry["recorded_at"], "did": entry["change"]["did"], **relationships.compare(before, entry)})
+        return found
+
+    def consequences(
+        self, principal: str, scope: str, things: tuple[Ref, ...], *, depth: int = 4, limit: int = 64, fanout: int = 16,
+    ) -> dict:
+        """What a change to these things may bear on, with the way there, and whether anything was left out."""
+        for value, maximum in ((depth, 8), (limit, 512), (fanout, 64)):
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise Bounds("Traversal depth, result count or fan-out exceeds the experimental bounds.")
+        if not isinstance(things, tuple) or not 1 <= len(things) <= MAX_REFERENCES:
+            raise Bounds("Supply one to 32 things.")
+        snapshot, held = self._snapshot(principal), {}
+        for thing in things:
+            if not isinstance(thing, Ref) or thing.kind not in relationships.ENDPOINTS:
+                raise ValueError("Expected a source, entity, assertion or relationship.")
+            snapshot.closure(thing)
+
+        def touching(identity):
+            if identity not in held:
+                held[identity] = list(self._touching(snapshot, scope, *identity))
+            return held[identity]
+
+        def itself(identity):
+            if identity[0] != "relationship":
+                return None
+            entry = snapshot.state["entries"]["relationship"][identity[1]][-1]
+            return None if entry["status"] == "retired" else entry
+
+        starts = tuple(dict.fromkeys((thing.kind, thing.key) for thing in things))
+        return relationships.follow(starts, touching, itself, depth=depth, limit=limit, fanout=fanout)
 
     def read_span(self, principal: str, span: Span) -> dict:
         record = self._snapshot(principal).closure(span.source)[span.source]

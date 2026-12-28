@@ -91,6 +91,40 @@ projection and does not attest completeness of the original mapping.
   start with an alphanumeric. Capacity failures retain the earlier
   committed selection. There is no automatic history deletion.
 
+## Relationships that have a meaning of their own
+
+Feature `semantic-relationships-1`. An assertion states a relation that a contract declares. A `relationship` is a thing
+in itself: it has an identity, joins two things for good, and says in words what joins them. Nothing has to be declared
+first, and Tirzah holds no list of sorts of relationship.
+
+| Transaction operation | What it records |
+| --- | --- |
+| `relationship(key, scope, subject, object, label=, meaning=, because=, ...)` | A relationship, or with `prior` a further or revised account of it. Its ends are sources, entities, assertions or relationships at exact revisions. |
+| `withdraw_account(ref, because=, context=, perspective=)` | One account no longer holds. Its words stay, and the other accounts are untouched. |
+| `retire_relationship(ref, because=)` | Nothing joins the two in this way any more. |
+
+- **Accounts.** One account is held for each `context` and `perspective`, up to 16. The same relationship can so mean one
+  thing in one context and another elsewhere, or be understood differently by two people. Revising one leaves the rest as
+  they were, so nothing is replaced everywhere by accident.
+- **Several between the same ends.** Two relationships between the same two things are two identities.
+- **Meaning and sort are different.** `uses` names the exact definitions that an account's words rely on. What sort of
+  relationship it is can be said by another relationship, from this one to whatever stands for the sort.
+- **`carries`** (`neither`, `to_object`, `to_subject`, `both`) says whether a change at one end bears on the other. It is
+  the only structural hint.
+- **`standing`** is the consumer's own token, such as `stated` or `inferred`. `withdrawn` is Tirzah's.
+
+| Engine operation | Returned data |
+| --- | --- |
+| `relationships_of(principal, scope, thing, role=, after=, as_of=, include_retired=)` | The relationships at one identity, whatever revision of it they were said of, with the `roles` it plays, and `revised_since` for ends that have a later revision. `as_of` gives the state at a UTC time. Pages have `next`. |
+| `relationship_history(principal, ref)` | What each revision changed in meaning, newest first, with the words before and after. |
+| `consequences(principal, scope, things, depth=, limit=, fanout=)` | What a change may bear on, nearest first, each with its path. `complete` is false if a bound left something out, and `not_followed` says where. |
+
+A consequence is a reason to look again. It is not a finding that anything is wrong. Grants are checked for every
+relationship with all that it names, and what may not be read is left out without a word. API version 1 and all earlier
+records are unchanged. A Tirzah from before this feature refuses a `relationship` reference as invalid and reads
+everything else as before. `related` follows assertions only. A store with an index can override `_relationship_keys` so
+that finding them needs no scan.
+
 ## Abigail first fixture
 
 Use a host-supplied, scoped list of candidate source references for A1–A3,
